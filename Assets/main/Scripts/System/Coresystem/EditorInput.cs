@@ -8,10 +8,9 @@ public struct NoteModifierMapping
     public NoteDate.NotesType noteType;
 }
 
-
 public class EditorInput : MonoBehaviour
 {
- [Header("連携先マネージャー")]
+    [Header("連携先マネージャー")]
     [SerializeField] private ChartEditorManager editorManager;
 
     [Header("再生・保存キー設定")]
@@ -34,7 +33,10 @@ public class EditorInput : MonoBehaviour
     [SerializeField] private List<NoteModifierMapping> modifierMappings = new List<NoteModifierMapping>()
     {
         new NoteModifierMapping { modifierKey = KeyCode.LeftShift, noteType = NoteDate.NotesType.Damage },
-        new NoteModifierMapping { modifierKey = KeyCode.LeftControl, noteType = NoteDate.NotesType.Flick }
+        new NoteModifierMapping { modifierKey = KeyCode.LeftControl, noteType = NoteDate.NotesType.Flick_Up },
+        new NoteModifierMapping { modifierKey = KeyCode.UpArrow, noteType = NoteDate.NotesType.Flick_Up },
+        new NoteModifierMapping { modifierKey = KeyCode.LeftAlt, noteType = NoteDate.NotesType.Flick_Down },
+        new NoteModifierMapping { modifierKey = KeyCode.DownArrow, noteType = NoteDate.NotesType.Flick_Down }
     };
 
     [Header("ノーツ自動判定のしきい値 (秒)")]
@@ -97,7 +99,7 @@ public class EditorInput : MonoBehaviour
         float currentTime = AudioManager.Instance.GetCurrentTime();
         int laneCount = Mathf.Min(laneKeys.Length, 5);
 
-        // 1. キーを押した瞬間：即座にJudgePointから仮ショートノーツを発射する（離すまでのタイムラグ消去）
+        // 1. キーを押した瞬間：即座に仮プレビューを発射（フリックの場合は1レーンまたぎ位置で表示）
         for (int i = 0; i < laneCount; i++)
         {
             if (Input.GetKeyDown(laneKeys[i]))
@@ -106,7 +108,7 @@ public class EditorInput : MonoBehaviour
                 isKeyPressed[i] = true;
                 hasPromotedToLong[i] = false;
 
-                NoteDate.NotesType initialType = TryGetActiveModifierNoteType(out var modType)
+                NoteDate.NotesType initialType = TryGetActiveModifierNoteType(i, out var modType)
                     ? modType
                     : NoteDate.NotesType.Short;
 
@@ -114,11 +116,13 @@ public class EditorInput : MonoBehaviour
             }
         }
 
-        // 2. 押し続けている間：longNoteThreshold を超えたらロングノーツ表示へ昇格
+        // 2. 押し続けている間：通常ノーツのみ longNoteThreshold を超えたらロングノーツ表示へ昇格
         for (int i = 0; i < laneCount; i++)
         {
             if (isKeyPressed[i] && !hasPromotedToLong[i])
             {
+                if (TryGetActiveModifierNoteType(i, out _)) continue;
+
                 float holdDuration = currentTime - pressStartTimes[i];
                 if (holdDuration >= longNoteThreshold)
                 {
@@ -140,9 +144,10 @@ public class EditorInput : MonoBehaviour
 
                 editorManager.CancelHoldPreview(i);
 
-                if (TryGetActiveModifierNoteType(out NoteDate.NotesType specialType))
+                if (TryGetActiveModifierNoteType(i, out NoteDate.NotesType specialType))
                 {
-                    editorManager.AddNoteAtTime(i, startTime, specialType, holdDuration >= longNoteThreshold ? holdDuration : 0f);
+                    // フリックとダメージは単発登録（Length = 0）
+                    editorManager.AddNoteAtTime(i, startTime, specialType, 0f);
                     continue;
                 }
 
@@ -160,13 +165,24 @@ public class EditorInput : MonoBehaviour
         }
     }
 
-    private bool TryGetActiveModifierNoteType(out NoteDate.NotesType matchedType)
+    private bool TryGetActiveModifierNoteType(int laneIndex, out NoteDate.NotesType matchedType)
     {
         for (int i = 0; i < modifierMappings.Count; i++)
         {
             if (Input.GetKey(modifierMappings[i].modifierKey))
             {
                 matchedType = modifierMappings[i].noteType;
+
+                // 端のレーンでレーン外へはみ出すフリックを指定した場合は逆方向へ自動補正
+                if (matchedType == NoteDate.NotesType.Flick_Up && laneIndex <= 0)
+                {
+                    matchedType = NoteDate.NotesType.Flick_Down;
+                }
+                else if (matchedType == NoteDate.NotesType.Flick_Down && laneIndex >= 4)
+                {
+                    matchedType = NoteDate.NotesType.Flick_Up;
+                }
+
                 return true;
             }
         }
@@ -186,6 +202,4 @@ public class EditorInput : MonoBehaviour
         }
         return editorManager.TryMarkSimultaneousNoteAsBoth(startTime, bothNoteThreshold);
     }
-
-
 }

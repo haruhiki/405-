@@ -27,6 +27,8 @@ public class ChartEditorManager : MonoBehaviour
     [Header("プレビュー表示の調整")]
     [Tooltip("ロングノーツのローカルY軸(trailObject)をレーン方向(Judge->Spawn)に自動回転させる")]
     [SerializeField] private bool alignLongTrailToLaneDirection = true;
+    [Tooltip("フリックノーツのYスケールを広げて2レーン分をまたぐ見た目にする倍率")]
+    [SerializeField] private float flickSpanScaleMultiplier = 1.6f;
 
     [Header("ノーツ種別ごとのPrefab設定（ロングはLong_Startに1つだけ設定）")]
     [SerializeField] private GameObject defaultPreviewPrefab;
@@ -36,6 +38,8 @@ public class ChartEditorManager : MonoBehaviour
         new NotePrefabConfig { noteType = NoteDate.NotesType.Long_Start, prefab = null },
         new NotePrefabConfig { noteType = NoteDate.NotesType.Both, prefab = null },
         new NotePrefabConfig { noteType = NoteDate.NotesType.Flick, prefab = null },
+        new NotePrefabConfig { noteType = NoteDate.NotesType.Flick_Up, prefab = null },
+        new NotePrefabConfig { noteType = NoteDate.NotesType.Flick_Down, prefab = null },
         new NotePrefabConfig { noteType = NoteDate.NotesType.Damage, prefab = null }
     };
 
@@ -54,11 +58,12 @@ public class ChartEditorManager : MonoBehaviour
     public bool IsAudioReady { get; private set; } = false;
 
     private Dictionary<GameObject, List<GameObject>> previewPools = new Dictionary<GameObject, List<GameObject>>();
+    private Dictionary<GameObject, Vector3> prefabOriginalScales = new Dictionary<GameObject, Vector3>();
 
-    // 入力中（押下中）のリアルタイム仮プレビュー用 (5レーン分)
     private GameObject[] activeHoldPreviewObjs = new GameObject[5];
     private float[] activeHoldStartTimes = new float[5];
     private bool[] activeHoldIsLong = new bool[5];
+    private NoteDate.NotesType[] activeHoldNoteTypes = new NoteDate.NotesType[5];
 
     private void Awake()
     {
@@ -76,7 +81,7 @@ public class ChartEditorManager : MonoBehaviour
     {
         if (AudioManager.Instance == null)
         {
-            AudioManager found = FindObjectOfType<AudioManager>();
+            AudioManager found = FindFirstObjectByType<AudioManager>();
             if (found == null)
             {
                 statusMessage = "エラー: シーンにAudioManagerがありません！";
@@ -158,17 +163,52 @@ public class ChartEditorManager : MonoBehaviour
 
     private void GetLaneEndpoints(int laneIndex, out Vector3 spawnPos, out Vector3 judgePos)
     {
-        judgePos = (laneJudgePoints != null && laneIndex < laneJudgePoints.Length && laneJudgePoints[laneIndex] != null)
-            ? laneJudgePoints[laneIndex].position
+        int clamped = Mathf.Clamp(laneIndex, 0, 4);
+        judgePos = (laneJudgePoints != null && clamped < laneJudgePoints.Length && laneJudgePoints[clamped] != null)
+            ? laneJudgePoints[clamped].position
             : Vector3.zero;
 
-        spawnPos = (laneSpawnPoints != null && laneIndex < laneSpawnPoints.Length && laneSpawnPoints[laneIndex] != null)
-            ? laneSpawnPoints[laneIndex].position
+        spawnPos = (laneSpawnPoints != null && clamped < laneSpawnPoints.Length && laneSpawnPoints[clamped] != null)
+            ? laneSpawnPoints[clamped].position
             : judgePos + Vector3.right * 10f;
 
         if (Vector3.Distance(spawnPos, judgePos) < 0.01f)
         {
             spawnPos = judgePos + Vector3.right * 10f;
+        }
+    }
+
+    /// <summary>
+    /// ノーツ種別に応じた出現・判定座標を取得（フリック系は隣接レーンとまたがる中間地点へずらす）
+    /// </summary>
+    private void GetNoteEndpointsForType(int laneIndex, NoteDate.NotesType noteType, out Vector3 spawnPos, out Vector3 judgePos)
+    {
+        GetLaneEndpoints(laneIndex, out spawnPos, out judgePos);
+
+        if (NoteDate.IsFlickType(noteType))
+        {
+            int dir = NoteDate.GetFlickDirection(noteType);
+            if (dir == 0) dir = (laneIndex > 0) ? -1 : 1; // 汎用Flickの場合は内側方向へ補正
+
+            int secondLane = Mathf.Clamp(laneIndex + dir, 0, 4);
+            if (secondLane != laneIndex)
+            {
+                GetLaneEndpoints(secondLane, out Vector3 spawnPos2, out Vector3 judgePos2);
+                spawnPos = (spawnPos + spawnPos2) * 0.5f;
+                judgePos = (judgePos + judgePos2) * 0.5f;
+            }
+        }
+    }
+
+    private void ApplyVisualForNoteType(GameObject obj, Vector3 baseScale, NoteDate.NotesType noteType)
+    {
+        if (NoteDate.IsFlickType(noteType))
+        {
+            obj.transform.localScale = new Vector3(baseScale.x, baseScale.y * flickSpanScaleMultiplier, baseScale.z);
+        }
+        else if (noteType != NoteDate.NotesType.Long_Start)
+        {
+            obj.transform.localScale = baseScale;
         }
     }
 
@@ -183,9 +223,6 @@ public class ChartEditorManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// キーを押した瞬間に呼ばれ、JudgePointのど真ん中から即座に仮プレビューを発射する
-    /// </summary>
     public void BeginTapOrHoldPreview(int laneIndex, float startTime, NoteDate.NotesType initialType)
     {
         if (laneIndex < 0 || laneIndex >= 5) return;
@@ -193,21 +230,20 @@ public class ChartEditorManager : MonoBehaviour
 
         activeHoldStartTimes[laneIndex] = startTime;
         activeHoldIsLong[laneIndex] = false;
+        activeHoldNoteTypes[laneIndex] = initialType;
 
         GameObject prefab = GetPrefabForNoteType(initialType);
         if (prefab == null) prefab = defaultPreviewPrefab;
         if (prefab == null) return;
 
-        GetLaneEndpoints(laneIndex, out Vector3 spawnPos, out Vector3 judgePos);
+        GetNoteEndpointsForType(laneIndex, initialType, out Vector3 spawnPos, out Vector3 judgePos);
 
         GameObject obj = Instantiate(prefab, judgePos, Quaternion.identity, transform);
         DisableInGameScripts(obj);
+        ApplyVisualForNoteType(obj, prefab.transform.localScale, initialType);
         activeHoldPreviewObjs[laneIndex] = obj;
     }
 
-    /// <summary>
-    /// 押し続け時間がロング閾値を超えた瞬間、仮ショートノーツをロングノーツプレビューへ昇格させる
-    /// </summary>
     public void PromotePreviewToLong(int laneIndex)
     {
         if (laneIndex < 0 || laneIndex >= 5) return;
@@ -217,6 +253,7 @@ public class ChartEditorManager : MonoBehaviour
 
         activeHoldStartTimes[laneIndex] = startTime;
         activeHoldIsLong[laneIndex] = true;
+        activeHoldNoteTypes[laneIndex] = NoteDate.NotesType.Long_Start;
 
         GameObject longPrefab = GetPrefabForNoteType(NoteDate.NotesType.Long_Start);
         if (longPrefab == null) longPrefab = defaultPreviewPrefab;
@@ -267,9 +304,6 @@ public class ChartEditorManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// 押下中の仮ノーツ（ショート／ロング両方）を毎フレーム滑らかに前進・伸長させる
-    /// </summary>
     private void UpdateActiveHoldPreviews()
     {
         if (!IsAudioReady || AudioManager.Instance == null) return;
@@ -283,7 +317,7 @@ public class ChartEditorManager : MonoBehaviour
 
             float startTime = activeHoldStartTimes[i];
             float duration = Mathf.Max(0f, currentTime - startTime);
-            GetLaneEndpoints(i, out Vector3 spawnPos, out Vector3 judgePos);
+            GetNoteEndpointsForType(i, activeHoldNoteTypes[i], out Vector3 spawnPos, out Vector3 judgePos);
 
             float progress = Mathf.Max(0f, (currentTime - startTime) / preSpawn);
             obj.transform.position = Vector3.LerpUnclamped(judgePos, spawnPos, progress);
@@ -348,9 +382,7 @@ public class ChartEditorManager : MonoBehaviour
     {
         float finalTime = applySnap ? ApplySnapIfEnabled(time) : time;
 
-        Vector3 targetPos = (laneJudgePoints != null && laneIndex >= 0 && laneIndex < laneJudgePoints.Length && laneJudgePoints[laneIndex] != null)
-            ? laneJudgePoints[laneIndex].position
-            : Vector3.zero;
+        GetNoteEndpointsForType(laneIndex, type, out _, out Vector3 targetPos);
 
         NoteDate.Notes newNote = new NoteDate.Notes
         {
@@ -467,7 +499,10 @@ public class ChartEditorManager : MonoBehaviour
             GameObject previewObj = GetOrCreatePooledObject(targetPrefab, usedCountPerPrefab);
             previewObj.SetActive(true);
 
-            GetLaneEndpoints(note.lane, out Vector3 spawnPos, out Vector3 judgePos);
+            GetNoteEndpointsForType(note.lane, note.noteType, out Vector3 spawnPos, out Vector3 judgePos);
+
+            Vector3 baseScale = prefabOriginalScales.TryGetValue(targetPrefab, out var s) ? s : targetPrefab.transform.localScale;
+            ApplyVisualForNoteType(previewObj, baseScale, note.noteType);
 
             if (note.noteType == NoteDate.NotesType.Long_Start)
             {
@@ -481,7 +516,6 @@ public class ChartEditorManager : MonoBehaviour
                 }
             }
 
-            // 未来拍スナップ時に判定ラインより手前へ飛び出さないよう 0f 以上にクランプ
             float progress = Mathf.Max(0f, (currentTime - note.targetTime) / preSpawn);
             previewObj.transform.position = Vector3.LerpUnclamped(judgePos, spawnPos, progress);
         }
@@ -496,6 +530,17 @@ public class ChartEditorManager : MonoBehaviour
                 return notePrefabConfigs[i].prefab;
             }
         }
+        // Flick_Up / Flick_Down 専用プレハブが未設定の場合は汎用 Flick プレハブにフォールバック
+        if (type == NoteDate.NotesType.Flick_Up || type == NoteDate.NotesType.Flick_Down)
+        {
+            for (int i = 0; i < notePrefabConfigs.Count; i++)
+            {
+                if (notePrefabConfigs[i].noteType == NoteDate.NotesType.Flick && notePrefabConfigs[i].prefab != null)
+                {
+                    return notePrefabConfigs[i].prefab;
+                }
+            }
+        }
         return defaultPreviewPrefab;
     }
 
@@ -504,6 +549,7 @@ public class ChartEditorManager : MonoBehaviour
         if (!previewPools.ContainsKey(prefab))
         {
             previewPools[prefab] = new List<GameObject>();
+            prefabOriginalScales[prefab] = prefab.transform.localScale;
         }
         if (!usedCounts.ContainsKey(prefab))
         {
@@ -558,6 +604,7 @@ public class ChartEditorManager : MonoBehaviour
             }
         }
         previewPools.Clear();
+        prefabOriginalScales.Clear();
     }
 
     private void OnGUI()
@@ -565,7 +612,7 @@ public class ChartEditorManager : MonoBehaviour
         if (!showEditorGUI) return;
 
         float panelWidth = 400f;
-        float panelHeight = 445f;
+        float panelHeight = 465f;
         float margin = 10f;
 
         float startX = Screen.width - panelWidth - margin;
@@ -573,7 +620,7 @@ public class ChartEditorManager : MonoBehaviour
 
         GUI.BeginGroup(new Rect(startX, startY, panelWidth, panelHeight));
 
-        GUI.Box(new Rect(0, 0, panelWidth, panelHeight), "? 譜面作成エディタ (5レーン対応)");
+        GUI.Box(new Rect(0, 0, panelWidth, panelHeight), "譜面作成エディタ (5レーン対応)");
 
         GUI.Label(new Rect(10, 25, 380, 22), $"選択中 [{selectedSongIndex + 1}/{Mathf.Max(1, availableSongs.Count)}]: {currentSongTitle}");
 
@@ -585,7 +632,7 @@ public class ChartEditorManager : MonoBehaviour
         {
             SelectNextSong();
         }
-        if (GUI.Button(new Rect(260, 50, 130, 25), "? 再スキャン"))
+        if (GUI.Button(new Rect(260, 50, 130, 25), "再スキャン"))
         {
             RefreshSongListAndLoad(selectedSongIndex);
         }
@@ -628,13 +675,12 @@ public class ChartEditorManager : MonoBehaviour
         }
 
         GUI.Label(new Rect(10, 280, 380, 20), "【キーボード操作】");
-        GUI.Label(new Rect(10, 300, 380, 20), "Space : 再生 / 一時停止");
+        GUI.Label(new Rect(10, 300, 380, 20), "Space : 再生 / 一時停止   |   F5 : 保存");
         GUI.Label(new Rect(10, 320, 380, 20), "D / F / G / H / J : 5レーン入力 (長押しでロング)");
-        GUI.Label(new Rect(10, 340, 380, 20), "複数同時押し : 自動で Both 登録");
-        GUI.Label(new Rect(10, 360, 380, 20), "← / → : 5秒スキップ");
-        GUI.Label(new Rect(10, 380, 380, 20), "F5 : chart.json に保存");
+        GUI.Label(new Rect(10, 340, 380, 20), "Ctrl(↑)+キー : 上フリック / Alt(↓)+キー : 下フリック");
+        GUI.Label(new Rect(10, 360, 380, 20), "Shift + キー : ダメージ   |   ← / → : 5秒スキップ");
 
-        if (GUI.Button(new Rect(10, 402, 380, 26), "? 譜面を保存 (F5)"))
+        if (GUI.Button(new Rect(10, 422, 380, 26), "譜面を保存 (F5)"))
         {
             SaveChartData();
         }

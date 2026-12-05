@@ -4,8 +4,8 @@ public class Charactor : MonoBehaviour
 {
     [Header("参照")]
     [SerializeField] private Define _defineSO;
-    [SerializeField] private Transform leftTarget;
-    [SerializeField] private Transform rightTarget;
+    [Tooltip("5レーン分の移動先ポイント (Element 0: Lane1 〜 Element 4: Lane5)")]
+    [SerializeField] private Transform[] laneTargets = new Transform[5];
 
     [Header("移動設定")]
     [SerializeField, Min(0.01f)] private float moveDuration = 0.12f;
@@ -20,8 +20,13 @@ public class Charactor : MonoBehaviour
     {
         if (_defineSO != null)
         {
-            _defineSO.RightKeyEvent += OnRightKey;
-            _defineSO.LeftKeyEvent += OnLeftKey;
+            _defineSO.OnLaneChanged += OnLaneChanged;
+            // 初期レーン位置へ配置
+            int initIdx = _defineSO.CurrentLaneIndex;
+            if (laneTargets != null && initIdx < laneTargets.Length && laneTargets[initIdx] != null)
+            {
+                transform.position = laneTargets[initIdx].position;
+            }
         }
 
         _startPosition = transform.position;
@@ -33,8 +38,7 @@ public class Charactor : MonoBehaviour
     {
         if (_defineSO != null)
         {
-            _defineSO.RightKeyEvent -= OnRightKey;
-            _defineSO.LeftKeyEvent -= OnLeftKey;
+            _defineSO.OnLaneChanged -= OnLaneChanged;
         }
     }
 
@@ -53,16 +57,13 @@ public class Charactor : MonoBehaviour
         }
     }
 
-    private void OnRightKey()
+    private void OnLaneChanged(Define.LaneTyoe newLane)
     {
-        if (rightTarget == null) return;
-        StartMove(rightTarget.position);
-    }
-
-    private void OnLeftKey()
-    {
-        if (leftTarget == null) return;
-        StartMove(leftTarget.position);
+        int index = Mathf.Clamp((int)newLane - 1, 0, 4);
+        if (laneTargets != null && index < laneTargets.Length && laneTargets[index] != null)
+        {
+            StartMove(laneTargets[index].position);
+        }
     }
 
     public void MoveToPoint(Vector3 destination)

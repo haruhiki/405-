@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class NotesCon : MonoBehaviour
 {
-   private NoteDate.Notes myData;
+    private NoteDate.Notes myData;
     private float moveDuration;
     private float startTime;
     private Vector3 spawnPos;
@@ -11,17 +11,18 @@ public class NotesCon : MonoBehaviour
     private float endTime;
     private bool isEndTimeSet = false;
 
-    [Header("Both / Rush ノーツ用の中央基準設定")]
-    [Tooltip("左判定ラインのトランスフォーム（インスペクターでアタッチするか、自動取得）")]
+    [Header("ロングノーツ向き調整")]
+    [Tooltip("オンにすると、ロングの帯(trailObject)をレーンの進行方向の真後ろへ自動回転させます")]
+    [SerializeField] private bool alignTrailToLaneDirection = true;
+
+    [Header("Rush ノーツ用の中央基準設定")]
     [SerializeField] private Transform leftTargetTransform;
-    [Tooltip("右判定ラインのトランスフォーム")]
     [SerializeField] private Transform rightTargetTransform;
 
     [Header("Rushノーツの停止位置調整")]
-    [Tooltip("0.0〜1.0の間。1.0で完全に判定円中央。0.88にすると判定円の少し手前(88%の位置)で止まります")]
     [SerializeField] private float rushStopThreshold = 0.88f;
-    
-    //  --- ミス判定時のダメージ量 ---
+
+    [Header("ミス判定時のダメージ量")]
     [SerializeField] private float misstakeDamage = 10f;
 
     [SerializeField] private Transform trailObject;
@@ -34,22 +35,20 @@ public class NotesCon : MonoBehaviour
     private Color originalHeadColor = Color.white;
     private Color originalTailColor = Color.white;
 
-    private float notesSpeed = 5.0f;       
+    private float notesSpeed = 5.0f;
     private bool isHolding = false;
     private bool _isDestroyed = false;
 
     private int currentRushCount = 0;
     private bool hasStartedHolding = false;
 
-    // Rushノーツの状態管理用フラグ
     public bool IsRushReady { get; private set; } = false;
-    private bool isRushLeaving = false; 
+    private bool isRushLeaving = false;
     private float rushWaitStartTime = 0f;
     private Vector3 rushStopPos;
 
     private void Start()
     {
-        // SpriteRenderer と TrailRenderer がアタッチされていない場合は自動取得
         if (spriteRenderer == null) { spriteRenderer = GetComponent<SpriteRenderer>(); }
         if (trailRenderer == null && trailObject != null)
         {
@@ -58,7 +57,6 @@ public class NotesCon : MonoBehaviour
         CaptureOriginalColors();
     }
 
-    // ノーツの初期化時に元の色をキャプチャしておく
     private void CaptureOriginalColors()
     {
         if (spriteRenderer != null) originalSpriteColor = spriteRenderer.color;
@@ -67,7 +65,6 @@ public class NotesCon : MonoBehaviour
         if (TailRend != null) originalTailColor = TailRend.color;
     }
 
-    // ノーツの初期化メソッド
     public void Init(NoteDate.Notes data, float duration, Vector3 realTarget)
     {
         myData = data;
@@ -79,31 +76,43 @@ public class NotesCon : MonoBehaviour
         IsRushReady = false;
         isRushLeaving = false;
         CaptureOriginalColors();
-        
-        targetWorldPos = realTarget; 
+
+        targetWorldPos = realTarget;
         spawnPos = transform.position;
 
-        // Both または Rush ノーツの場合は強制的に左右の中央ラインに軌道を補正する
-        if (myData.noteType == NoteDate.NotesType.Both || myData.noteType == NoteDate.NotesType.Rush)
+        if (myData.noteType == NoteDate.NotesType.Rush)
         {
-            // もしインスペクターで左右のターゲットが指定されていればそれを使う
             if (leftTargetTransform != null && rightTargetTransform != null)
             {
                 Vector3 centerTarget = (leftTargetTransform.position + rightTargetTransform.position) * 0.5f;
                 targetWorldPos = centerTarget;
-                // 湧き位置のX座標（またはZ座標など、奥からの直進方向）も中央に合わせる
                 spawnPos = new Vector3(centerTarget.x, transform.position.y, transform.position.z);
                 transform.position = spawnPos;
             }
         }
 
-        startTime = myData.targetTime - moveDuration;
+        // ロングノーツの帯(trailObject)のローカルY軸が「判定位置 -> 出現位置(後ろ)」を向くよう回転
+        if (myData.noteType == NoteDate.NotesType.Long_Start && alignTrailToLaneDirection)
+        {
+            Vector3 backDir = (spawnPos - targetWorldPos).normalized;
+            if (backDir.sqrMagnitude > 0.001f)
+            {
+                if (trailObject != null)
+                {
+                    trailObject.rotation = Quaternion.FromToRotation(Vector3.up, backDir);
+                }
+                else
+                {
+                    transform.rotation = Quaternion.FromToRotation(Vector3.up, backDir);
+                }
+            }
+        }
 
-        // 指定の割合の手前停止位置を割り出しておく
+        startTime = myData.targetTime - moveDuration;
         rushStopPos = Vector3.Lerp(spawnPos, targetWorldPos, rushStopThreshold);
 
         float distance = Vector3.Distance(spawnPos, targetWorldPos);
-        notesSpeed = distance / duration;
+        notesSpeed = duration > 0f ? distance / duration : 5.0f;
         isInitialized = true;
 
         if (myData.noteType != NoteDate.NotesType.Long_Start)
@@ -111,11 +120,15 @@ public class NotesCon : MonoBehaviour
             endTime = myData.targetTime;
             isEndTimeSet = true;
         }
+        else if (myData.Length > 0f)
+        {
+            // JSONに Length が入っている場合は初期化時点で長さも反映
+            SetEndTime(myData.targetTime + myData.Length);
+        }
     }
 
     void Update()
     {
-        //  --- ノーツの移動処理 ---
         if (!isInitialized || AudioManager.Instance == null || _isDestroyed) return;
 
         float currentTime = AudioManager.Instance.GetCurrentTime();
@@ -132,7 +145,7 @@ public class NotesCon : MonoBehaviour
                 if (progress >= 1.0f)
                 {
                     IsRushReady = true;
-                    rushWaitStartTime = currentTime; 
+                    rushWaitStartTime = currentTime;
                 }
             }
             else if (IsRushReady && !isRushLeaving)
@@ -143,7 +156,7 @@ public class NotesCon : MonoBehaviour
                 {
                     IsRushReady = false;
                     isRushLeaving = true;
-                    startTime = currentTime; 
+                    startTime = currentTime;
                 }
             }
             else if (isRushLeaving)
@@ -151,7 +164,7 @@ public class NotesCon : MonoBehaviour
                 float leaveProgress = (currentTime - startTime) / (moveDuration * (1.0f - rushStopThreshold));
                 transform.position = Vector3.LerpUnclamped(rushStopPos, targetWorldPos, leaveProgress);
 
-                if (leaveProgress >= 1.3f) 
+                if (leaveProgress >= 1.3f)
                 {
                     OnMiss();
                 }
@@ -159,7 +172,7 @@ public class NotesCon : MonoBehaviour
             return;
         }
 
-        // --- 通常・同時押し・ロングノーツの移動 ---
+        // --- ロングノーツの移動 ---
         if (myData.noteType == NoteDate.NotesType.Long_Start && isEndTimeSet)
         {
             float totalLongDuration = endTime - myData.targetTime;
@@ -169,7 +182,7 @@ public class NotesCon : MonoBehaviour
                 transform.position = targetWorldPos;
                 float remainingTime = endTime - currentTime;
                 SetTrailHeight(remainingTime > 0 ? remainingTime * notesSpeed : 0f);
-                
+
                 if (remainingTime <= 0) OnHit();
             }
             else
@@ -183,11 +196,18 @@ public class NotesCon : MonoBehaviour
         }
         else
         {
-            // 通常ノーツおよび中央を流れる「Bothノーツ」の移動
+            // --- Short / Both / Flick_Up / Flick_Down / Damage の移動 ---
             float progress = (currentTime - startTime) / moveDuration;
             transform.position = Vector3.LerpUnclamped(spawnPos, targetWorldPos, progress);
 
-            if (currentTime > myData.targetTime + 0.5f) OnMiss();
+            if (myData.noteType == NoteDate.NotesType.Damage)
+            {
+                if (currentTime > myData.targetTime + 0.25f) OnHit();
+            }
+            else
+            {
+                if (currentTime > myData.targetTime + 0.35f) OnMiss();
+            }
         }
     }
 
@@ -198,8 +218,6 @@ public class NotesCon : MonoBehaviour
 
     public void AddRushCount() => currentRushCount++;
     public int GetRushCount() => currentRushCount;
-     
-    //  --- ヒット時の処理 ---
 
     public void OnHit()
     {
@@ -209,29 +227,35 @@ public class NotesCon : MonoBehaviour
         Destroy(this.gameObject);
     }
 
-    //  --- ミス時の処理 ---
-    public void OnMiss()
+    public void OnMiss(bool applyDamageAndResetCombo = true)
     {
-        //そのままのダメージを入れてみる ->　のちに変更するかも
-        GameSystem1.Instance.ApplyDamageToCharacter(misstakeDamage);
-        //ミス時にコンボ等リセット
-        ScoreManager.Instance.OnMiss();
         if (_isDestroyed) return;
         _isDestroyed = true;
+
+        if (applyDamageAndResetCombo)
+        {
+            if (GameSystem1.Instance != null)
+            {
+                GameSystem1.Instance.ApplyDamageToCharacter(misstakeDamage);
+            }
+            if (ScoreManager.Instance != null)
+            {
+                ScoreManager.Instance.OnMiss();
+            }
+        }
+
         HideAllRenderers();
         Destroy(this.gameObject);
     }
 
-    //  --- レンダラーを非表示にするメソッド ---
     private void HideAllRenderers()
     {
         if (spriteRenderer != null) spriteRenderer.enabled = false;
-        if (trailRenderer != null)  trailRenderer.enabled = false;
-        if (headRend != null)       headRend.enabled = false;
-        if (TailRend != null)       TailRend.enabled = false;
+        if (trailRenderer != null) trailRenderer.enabled = false;
+        if (headRend != null) headRend.enabled = false;
+        if (TailRend != null) TailRend.enabled = false;
     }
 
-    // ロングノーツの終了時間を設定するメソッド
     public void SetEndTime(float time)
     {
         endTime = time;
@@ -240,7 +264,6 @@ public class NotesCon : MonoBehaviour
         SetTrailHeight(longDuration * notesSpeed);
     }
 
-    // ロングノーツのトレイルの高さを設定するメソッド
     private void SetTrailHeight(float height)
     {
         if (trailObject == null) return;
@@ -249,14 +272,13 @@ public class NotesCon : MonoBehaviour
         trailObject.localScale = localScale;
     }
 
-    //
     public void SetHoldVisual(bool holding)
     {
         if (holding) hasStartedHolding = true;
         isHolding = holding;
         if (spriteRenderer != null) spriteRenderer.color = holding ? new Color(1f, 0.92f, 0.016f, 0.6f) : originalSpriteColor;
-        if (trailRenderer != null)  trailRenderer.color  = holding ? new Color(1f, 0.92f, 0.016f, 0.6f) : originalTrailColor;
-        if (headRend != null)       headRend.color       = holding ? new Color(1f, 0.92f, 0.016f, 0.6f) : originalHeadColor;
-        if (TailRend != null)       TailRend.color       = holding ? new Color(1f, 0.92f, 0.016f, 0.6f) : originalTailColor;
+        if (trailRenderer != null) trailRenderer.color = holding ? new Color(1f, 0.92f, 0.016f, 0.6f) : originalTrailColor;
+        if (headRend != null) headRend.color = holding ? new Color(1f, 0.92f, 0.016f, 0.6f) : originalHeadColor;
+        if (TailRend != null) TailRend.color = holding ? new Color(1f, 0.92f, 0.016f, 0.6f) : originalTailColor;
     }
 }

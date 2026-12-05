@@ -230,10 +230,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3669125a83ae7f445adddb91983a4b58, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Judge
-  myLane: 0
   perfectWindow: 0.05
   greatWindow: 0.12
   badWindow: 0.2
+  damageHitWindow: 0.06
   misstakeDamage: 10
   longStartGrace: 0.18
   requiredRushHits: 5
@@ -348,10 +348,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3669125a83ae7f445adddb91983a4b58, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Judge
-  myLane: 1
   perfectWindow: 0.05
   greatWindow: 0.12
   badWindow: 0.2
+  damageHitWindow: 0.06
   misstakeDamage: 10
   longStartGrace: 0.18
   requiredRushHits: 5
@@ -1697,7 +1697,7 @@ PrefabInstance:
       objectReference: {fileID: 1502232552}
     - target: {fileID: 2544908863946394429, guid: 7a2fa32fe3ad8e44cb152cfb11afcd6d, type: 3}
       propertyPath: notePrefabConfigs.Array.size
-      value: 3
+      value: 5
       objectReference: {fileID: 0}
     - target: {fileID: 2544908863946394429, guid: 7a2fa32fe3ad8e44cb152cfb11afcd6d, type: 3}
       propertyPath: 'laneJudgePoints.Array.data[0]'
@@ -1752,12 +1752,24 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 8061254861229451224, guid: aecf8fada6d1c8544af995b0b493b2c6, type: 3}
     - target: {fileID: 2544908863946394429, guid: 7a2fa32fe3ad8e44cb152cfb11afcd6d, type: 3}
+      propertyPath: notePrefabConfigs.Array.data[3].prefab
+      value: 
+      objectReference: {fileID: 2681904488173596069, guid: 347e50ad3423aa94e92695646479050b, type: 3}
+    - target: {fileID: 2544908863946394429, guid: 7a2fa32fe3ad8e44cb152cfb11afcd6d, type: 3}
+      propertyPath: notePrefabConfigs.Array.data[4].prefab
+      value: 
+      objectReference: {fileID: 5132533267030328070, guid: 17964a6b60acdbe4fb70a81771a596dc, type: 3}
+    - target: {fileID: 2544908863946394429, guid: 7a2fa32fe3ad8e44cb152cfb11afcd6d, type: 3}
       propertyPath: notePrefabConfigs.Array.data[2].noteType
       value: 4
       objectReference: {fileID: 0}
     - target: {fileID: 2544908863946394429, guid: 7a2fa32fe3ad8e44cb152cfb11afcd6d, type: 3}
       propertyPath: notePrefabConfigs.Array.data[3].noteType
-      value: 6
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 2544908863946394429, guid: 7a2fa32fe3ad8e44cb152cfb11afcd6d, type: 3}
+      propertyPath: notePrefabConfigs.Array.data[4].noteType
+      value: 7
       objectReference: {fileID: 0}
     - target: {fileID: 5864340263004234556, guid: 7a2fa32fe3ad8e44cb152cfb11afcd6d, type: 3}
       propertyPath: spawnPoint

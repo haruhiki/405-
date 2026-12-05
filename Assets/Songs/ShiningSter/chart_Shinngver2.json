@@ -1,0 +1,357 @@
+{
+    "title": "Default Title",
+    "artist": "Default Artist",
+    "audiofileName": "Song.ogg",
+    "bpm": 120.0,
+    "offset": 0.0,
+    "notes": [
+        {
+            "id": 0,
+            "targetTime": 4.0,
+            "lane": 1,
+            "targetPosition": {
+                "x": -7.961899757385254,
+                "y": 2.159639835357666,
+                "z": 0.0
+            },
+            "noteType": 0,
+            "Length": 0.0
+        },
+        {
+            "id": 1,
+            "targetTime": 6.5,
+            "lane": 4,
+            "targetPosition": {
+                "x": -8.001899719238282,
+                "y": -0.5303599834442139,
+                "z": 0.0
+            },
+            "noteType": 0,
+            "Length": 0.0
+        },
+        {
+            "id": 2,
+            "targetTime": 8.5,
+            "lane": 2,
+            "targetPosition": {
+                "x": -7.97189998626709,
+                "y": 1.2096400260925294,
+                "z": 0.0
+            },
+            "noteType": 0,
+            "Length": 0.0
+        },
+        {
+            "id": 3,
+            "targetTime": 10.0,
+            "lane": 3,
+            "targetPosition": {
+                "x": -7.97189998626709,
+                "y": 0.40963995456695559,
+                "z": 0.0
+            },
+            "noteType": 1,
+            "Length": 0.5
+        },
+        {
+            "id": 4,
+            "targetTime": 10.5,
+            "lane": 3,
+            "targetPosition": {
+                "x": -7.97189998626709,
+                "y": 0.40963995456695559,
+                "z": 0.0
+            },
+            "noteType": 2,
+            "Length": 0.0
+        },
+        {
+            "id": 5,
+            "targetTime": 12.0,
+            "lane": 4,
+            "targetPosition": {
+                "x": -8.001899719238282,
+                "y": -0.5303599834442139,
+                "z": 0.0
+            },
+            "noteType": 0,
+            "Length": 0.0
+        },
+        {
+            "id": 6,
+            "targetTime": 13.0,
+            "lane": 1,
+            "targetPosition": {
+                "x": -7.961899757385254,
+                "y": 2.159639835357666,
+                "z": 0.0
+            },
+            "noteType": 0,
+            "Length": 0.0
+        },
+        {
+            "id": 7,
+            "targetTime": 13.0,
+            "lane": 2,
+            "targetPosition": {
+                "x": -7.97189998626709,
+                "y": 1.2096400260925294,
+                "z": 0.0
+            },
+            "noteType": 0,
+            "Length": 0.0
+        },
+        {
+            "id": 8,
+            "targetTime": 15.0,
+            "lane": 4,
+            "targetPosition": {
+                "x": -8.001899719238282,
+                "y": -0.5303599834442139,
+                "z": 0.0
+            },
+            "noteType": 0,
+            "Length": 0.0
+        },
+        {
+            "id": 9,
+            "targetTime": 15.5,
+            "lane": 2,
+            "targetPosition": {
+                "x": -7.97189998626709,
+                "y": 1.2096400260925294,
+                "z": 0.0
+            },
+            "noteType": 0,
+            "Length": 0.0
+        },
+        {
+            "id": 10,
+            "targetTime": 17.0,
+            "lane": 3,
+            "targetPosition": {
+                "x": -7.97189998626709,
+                "y": 0.40963995456695559,
+                "z": 0.0
+            },
+            "noteType": 0,
+            "Length": 0.0
+        },
+        {
+            "id": 11,
+            "targetTime": 17.5,
+            "lane": 4,
+            "targetPosition": {
+                "x": -8.001899719238282,
+                "y": -0.5303599834442139,
+                "z": 0.0
+            },
+            "noteType": 0,
+            "Length": 0.0
+        },
+        {
+            "id": 12,
+            "targetTime": 17.5,
+            "lane": 3,
+            "targetPosition": {
+                "x": -7.97189998626709,
+                "y": 0.40963995456695559,
+                "z": 0.0
+            },
+            "noteType": 1,
+            "Length": 0.5
+        },
+        {
+            "id": 13,
+            "targetTime": 18.0,
+            "lane": 3,
+            "targetPosition": {
+                "x": -7.97189998626709,
+                "y": 0.40963995456695559,
+                "z": 0.0
+            },
+            "noteType": 2,
+            "Length": 0.0
+        },
+        {
+            "id": 14,
+            "targetTime": 31.0,
+            "lane": 0,
+            "targetPosition": {
+                "x": -7.981899738311768,
+                "y": 3.099639892578125,
+                "z": 0.0
+            },
+            "noteType": 0,
+            "Length": 0.0
+        },
+        {
+            "id": 15,
+            "targetTime": 47.0,
+            "lane": 0,
+            "targetPosition": {
+                "x": -7.97189998626709,
+                "y": 2.6296398639678957,
+                "z": 0.0
+            },
+            "noteType": 8,
+            "Length": 0.0
+        },
+        {
+            "id": 16,
+            "targetTime": 54.0,
+            "lane": 2,
+            "targetPosition": {
+                "x": -7.966899871826172,
+                "y": 1.6846399307250977,
+                "z": 0.0
+            },
+            "noteType": 7,
+            "Length": 0.0
+        },
+        {
+            "id": 17,
+            "targetTime": 59.0,
+            "lane": 2,
+            "targetPosition": {
+                "x": -7.966899871826172,
+                "y": 1.6846399307250977,
+                "z": 0.0
+            },
+            "noteType": 7,
+            "Length": 0.0
+        },
+        {
+            "id": 18,
+            "targetTime": 63.5,
+            "lane": 2,
+            "targetPosition": {
+                "x": -7.966899871826172,
+                "y": 1.6846399307250977,
+                "z": 0.0
+            },
+            "noteType": 7,
+            "Length": 0.0
+        },
+        {
+            "id": 19,
+            "targetTime": 65.0,
+            "lane": 1,
+            "targetPosition": {
+                "x": -7.961899757385254,
+                "y": 2.159639835357666,
+                "z": 0.0
+            },
+            "noteType": 0,
+            "Length": 0.0
+        },
+        {
+            "id": 20,
+            "targetTime": 65.5,
+            "lane": 4,
+            "targetPosition": {
+                "x": -8.001899719238282,
+                "y": -0.5303599834442139,
+                "z": 0.0
+            },
+            "noteType": 0,
+            "Length": 0.0
+        },
+        {
+            "id": 21,
+            "targetTime": 71.0,
+            "lane": 2,
+            "targetPosition": {
+                "x": -7.966899871826172,
+                "y": 1.6846399307250977,
+                "z": 0.0
+            },
+            "noteType": 7,
+            "Length": 0.0
+        },
+        {
+            "id": 22,
+            "targetTime": 73.0,
+            "lane": 0,
+            "targetPosition": {
+                "x": -7.981899738311768,
+                "y": 3.099639892578125,
+                "z": 0.0
+            },
+            "noteType": 0,
+            "Length": 0.0
+        },
+        {
+            "id": 23,
+            "targetTime": 79.0,
+            "lane": 1,
+            "targetPosition": {
+                "x": -7.97189998626709,
+                "y": 2.6296398639678957,
+                "z": 0.0
+            },
+            "noteType": 7,
+            "Length": 0.0
+        },
+        {
+            "id": 24,
+            "targetTime": 80.0,
+            "lane": 3,
+            "targetPosition": {
+                "x": -7.97189998626709,
+                "y": 0.8096399903297424,
+                "z": 0.0
+            },
+            "noteType": 7,
+            "Length": 0.0
+        },
+        {
+            "id": 25,
+            "targetTime": 83.0,
+            "lane": 2,
+            "targetPosition": {
+                "x": -7.966899871826172,
+                "y": 1.6846399307250977,
+                "z": 0.0
+            },
+            "noteType": 7,
+            "Length": 0.0
+        },
+        {
+            "id": 26,
+            "targetTime": 84.0,
+            "lane": 3,
+            "targetPosition": {
+                "x": -7.97189998626709,
+                "y": 0.8096399903297424,
+                "z": 0.0
+            },
+            "noteType": 7,
+            "Length": 0.0
+        },
+        {
+            "id": 27,
+            "targetTime": 86.5,
+            "lane": 2,
+            "targetPosition": {
+                "x": -7.966899871826172,
+                "y": 1.6846399307250977,
+                "z": 0.0
+            },
+            "noteType": 7,
+            "Length": 0.0
+        },
+        {
+            "id": 28,
+            "targetTime": 87.5,
+            "lane": 0,
+            "targetPosition": {
+                "x": -7.97189998626709,
+                "y": 2.6296398639678957,
+                "z": 0.0
+            },
+            "noteType": 8,
+            "Length": 0.0
+        }
+    ]
+}

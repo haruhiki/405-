@@ -5,6 +5,11 @@ public class StageSelectionButton : MonoBehaviour
     [Header("Selected Stage")]
     [SerializeField] private StageDataSO stage;
 
+    public void SetStage(StageDataSO data)
+    {
+        stage = data;
+    }
+
     public void SelectAndStart()
     {
         if (stage == null)
