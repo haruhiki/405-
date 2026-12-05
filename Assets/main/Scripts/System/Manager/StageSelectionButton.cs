@@ -19,8 +19,11 @@ public class StageSelectionButton : MonoBehaviour
         }
 
         StageFlowManager flow = StageFlowManager.Instance;
-        flow.SelectStage(stage);
-        flow.StartSelectedStage();
+        if (flow != null)
+        {
+            flow.SelectStage(stage);
+            flow.StartSelectedStage();
+        }
     }
 
     public void SelectOnly()
@@ -31,6 +34,9 @@ public class StageSelectionButton : MonoBehaviour
             return;
         }
 
-        StageFlowManager.Instance.SelectStage(stage);
+        if (StageFlowManager.Instance != null)
+        {
+            StageFlowManager.Instance.SelectStage(stage);
+        }
     }
 }

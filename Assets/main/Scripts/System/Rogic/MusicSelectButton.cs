@@ -7,14 +7,20 @@ public class MusicSelectButton : MonoBehaviour
 {
     [Header("UIパーツ参照（未設定なら自動取得）")]
     [SerializeField] private TextMeshProUGUI titleLabel;
+    [SerializeField] private TextMeshProUGUI levelLabel; // 任意：バナー内の難易度表示用
     [SerializeField] private Image backgroundImage;
-    [SerializeField] private Image miniJacketImage; // 左端のミニジャケット枠（任意）
-    [SerializeField] private GameObject detailPanel;  // 中央選択時だけ開く詳細パネル（任意）
+    [SerializeField] private Image miniJacketImage;
+    [SerializeField] private Sprite defaultJacketSprite; // ジャケット未設定時のダミー画像
+    [SerializeField] private GameObject detailPanel;     // 任意：中央選択時のみ開く詳細パネル
 
     private Button _button;
     private StageSelectionButton _stageSelection;
     private RectTransform _rectTransform;
     private CanvasGroup _canvasGroup;
+
+    private MusicSelectUI _ownerUI;
+    private int _slotOffsetFromCenter = 0;
+    private bool _isCenter = false;
 
     private void Awake()
     {
@@ -25,80 +31,114 @@ public class MusicSelectButton : MonoBehaviour
 
         if (titleLabel == null) titleLabel = GetComponentInChildren<TextMeshProUGUI>();
         if (backgroundImage == null) backgroundImage = GetComponent<Image>();
+
+        if (_button != null)
+        {
+            _button.onClick.RemoveAllListeners();
+            _button.onClick.AddListener(OnButtonClicked);
+        }
     }
 
-    /// <summary>
-    /// データをセットし、目標座標・スケールへDOTweenで滑らかにアニメーションさせる
-    /// </summary>
-    public void AnimateToSlot(
+    public void BindOwner(MusicSelectUI owner, int offsetFromCenter)
+    {
+        _ownerUI = owner;
+        _slotOffsetFromCenter = offsetFromCenter;
+    }
+
+    private void OnButtonClicked()
+    {
+        if (_isCenter)
+        {
+            // 中央の選択中バナーをクリックした場合はゲーム開始
+            if (_stageSelection != null) _stageSelection.SelectAndStart();
+        }
+        else if (_ownerUI != null)
+        {
+            // 上下のバナーをクリックした場合はその位置までスクロール
+            _ownerUI.MoveBySteps(_slotOffsetFromCenter);
+        }
+    }
+
+    public void MoveRealObjectToSlot(
         StageDataSO data,
         bool isCenter,
+        int offsetFromCenter,
         Vector2 targetAnchoredPos,
-        Vector2 startOffsetPos,
+        bool wrappedAround,
+        int moveDir,
+        float spacing,
         float duration,
+        float delay,
         Color centerColor,
         Color normalColor)
     {
         if (data == null) return;
+        _isCenter = isCenter;
+        _slotOffsetFromCenter = offsetFromCenter;
 
-        // 開始ボタンにステージデータをセット
-        if (_stageSelection != null)
-        {
-            _stageSelection.SetStage(data);
-        }
-        else
-        {
-            var field = typeof(StageSelectionButton).GetField("stage",
-                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            if (field != null) field.SetValue(_stageSelection, data);
-        }
+        if (_stageSelection != null) _stageSelection.SetStage(data);
+        if (_button != null) _button.interactable = true;
 
-        if (_button != null) _button.interactable = isCenter;
-
-        // テキストとミニジャケット更新
+        // 曲名・難易度・ミニジャケットの更新
         if (titleLabel != null)
         {
             titleLabel.text = data.DisplayName;
-            titleLabel.color = isCenter ? new Color(0.2f, 0.15f, 0.05f) : Color.white;
+            titleLabel.color = isCenter ? new Color(0.18f, 0.14f, 0.05f) : Color.white;
         }
-        if (miniJacketImage != null && data.backgroundSprite != null)
+        if (levelLabel != null)
         {
-            miniJacketImage.sprite = data.backgroundSprite;
+            levelLabel.text = $"Lv.{data.difficultyLevel}";
+        }
+        if (miniJacketImage != null)
+        {
+            Sprite targetSprite = data.DisplayJacket != null ? data.DisplayJacket : defaultJacketSprite;
+            miniJacketImage.sprite = targetSprite;
+            miniJacketImage.enabled = (targetSprite != null);
         }
         if (detailPanel != null)
         {
             detailPanel.SetActive(isCenter);
         }
 
-        // 実行中のTweenをリセットして競合を防ぐ
+        // 進行中のTweenを停止して競合防止
         _rectTransform.DOKill();
         transform.DOKill();
         if (backgroundImage != null) backgroundImage.DOKill();
         if (_canvasGroup != null) _canvasGroup.DOKill();
 
-        // 移動前のオフセット位置から目標位置へスライド
-        _rectTransform.anchoredPosition = targetAnchoredPos + startOffsetPos;
+        // 端をまたいでワープする1枚だけ、反対側の外(1スロット分先)から入場させる
+        if (wrappedAround && moveDir != 0)
+        {
+            _rectTransform.anchoredPosition = targetAnchoredPos + new Vector2(0f, -moveDir * spacing);
+        }
+
+        // 1. 位置移動（今いる現在地から目標スロットへ滑らかにスライド）
         _rectTransform.DOAnchorPos(targetAnchoredPos, duration)
-            .SetEase(Ease.OutCubic)
+            .SetDelay(delay)
+            .SetEase(Ease.OutQuart)
             .SetUpdate(true);
 
-        // 中央は大きく(1.08倍)、上下は少し小さく(0.92倍)
-        Vector3 targetScale = isCenter ? new Vector3(1.08f, 1.08f, 1f) : new Vector3(0.92f, 0.92f, 1f);
+        // 2. スケール変化（中央に入る瞬間は弾むように大きく、外れるバナーは縮小）
+        Vector3 targetScale = isCenter ? new Vector3(1.10f, 1.10f, 1f) : new Vector3(0.88f, 0.88f, 1f);
         transform.DOScale(targetScale, duration)
-            .SetEase(Ease.OutBack)
+            .SetDelay(delay)
+            .SetEase(isCenter ? Ease.OutBack : Ease.OutCubic)
             .SetUpdate(true);
 
-        // 背景色（画像のように中央は明るい白?ゴールド枠、上下は落ち着いたグレー）
+        // 3. 背景色変化
         if (backgroundImage != null)
         {
             backgroundImage.DOColor(isCenter ? centerColor : normalColor, duration)
+                .SetDelay(delay)
                 .SetUpdate(true);
         }
 
-        // 透明度
+        // 4. 透明度変化（中央はくっきり、遠いほど薄く）
         if (_canvasGroup != null)
         {
-            _canvasGroup.DOFade(isCenter ? 1.0f : 0.65f, duration)
+            float targetAlpha = isCenter ? 1.0f : (Mathf.Abs(offsetFromCenter) == 1 ? 0.72f : 0.42f);
+            _canvasGroup.DOFade(targetAlpha, duration)
+                .SetDelay(delay)
                 .SetUpdate(true);
         }
     }
