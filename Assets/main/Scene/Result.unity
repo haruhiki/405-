@@ -640,10 +640,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: Resultmanager
       objectReference: {fileID: 0}
-    - target: {fileID: 7281827847543924777, guid: a9d128537bfd3eb44b73abeede3e427e, type: 3}
-      propertyPath: m_IsActive
-      value: 1
-      objectReference: {fileID: 0}
     - target: {fileID: 8753072462840623201, guid: a9d128537bfd3eb44b73abeede3e427e, type: 3}
       propertyPath: hpText
       value: 
@@ -665,7 +661,7 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 1556702807}
     - target: {fileID: 8753072462840623201, guid: a9d128537bfd3eb44b73abeede3e427e, type: 3}
-      propertyPath: resultRootPanel
+      propertyPath: resultRootObject
       value: 
       objectReference: {fileID: 1488874731}
     - target: {fileID: 8753072462840623201, guid: a9d128537bfd3eb44b73abeede3e427e, type: 3}

@@ -61,6 +61,8 @@ public class ScoreManager : MonoBehaviour
                 JudgeImageDisplay.Instance.ShowJudge(JudgeImageDisplay.JudgeType.Bad);
             }
         }
+        //ヒット時にプレイヤー攻撃モーション開始
+        BattleMotionCoordinator.Instance?.OnNoteHit();
     }
 
     public void OnMiss()
@@ -74,6 +76,9 @@ public class ScoreManager : MonoBehaviour
         {
             JudgeImageDisplay.Instance.ShowJudge(JudgeImageDisplay.JudgeType.Miss);
         }
+
+        //ミス時に「敵が攻撃 ＋ プレイヤーが被弾」モーション開始
+        BattleMotionCoordinator.Instance?.OnNoteMiss();
     }
 
     // Helper to compute score by judgement name

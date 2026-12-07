@@ -5,7 +5,8 @@ using TMPro;
 
 public class ResultManager : MonoBehaviour
 {
-    [Header("UI")]
+    [Header("リザルトUI（ヒエラルキー上で常にActiveにしておく）")]
+    [SerializeField] private GameObject resultRootObject;
     [SerializeField] private TextMeshProUGUI titleText;
     [SerializeField] private TextMeshProUGUI resultText;
     [SerializeField] private TextMeshProUGUI hpText;
@@ -19,39 +20,49 @@ public class ResultManager : MonoBehaviour
 
     private bool _isTransitioning = false;
 
+    private void Awake()
+    {
+        if (resultRootObject != null)
+        {
+            resultRootObject.SetActive(true);
+        }
+    }
+
     private void Start()
     {
         Time.timeScale = 1f;
 
-        // 親のCanvasが非アクティブ・カメラ未設定・Alpha=0 になっていないか強制チェック
-        Canvas parentCanvas = GetComponentInParent<Canvas>(true);
-        if (parentCanvas != null)
+        if (resultRootObject != null)
         {
-            parentCanvas.gameObject.SetActive(true);
-            if (parentCanvas.renderMode == RenderMode.ScreenSpaceCamera && parentCanvas.worldCamera == null)
-            {
-                parentCanvas.worldCamera = Camera.main;
-            }
+            resultRootObject.SetActive(true);
         }
 
-        CanvasGroup cg = GetComponentInParent<CanvasGroup>(true);
-        if (cg != null)
+        if (retryButton != null)
         {
-            cg.alpha = 1f;
-            cg.interactable = true;
-            cg.blocksRaycasts = true;
+            retryButton.onClick.RemoveListener(RetryStage);
+            retryButton.onClick.AddListener(RetryStage);
         }
 
-        if (retryButton != null) retryButton.onClick.AddListener(RetryStage);
-        if (selectButton != null) selectButton.onClick.AddListener(BackToSelect);
+        if (selectButton != null)
+        {
+            selectButton.onClick.RemoveListener(BackToSelect);
+            selectButton.onClick.AddListener(BackToSelect);
+        }
 
         RefreshResult();
     }
 
     private void OnDestroy()
     {
-        if (retryButton != null) retryButton.onClick.RemoveListener(RetryStage);
-        if (selectButton != null) selectButton.onClick.RemoveListener(BackToSelect);
+        if (retryButton != null)
+        {
+            retryButton.onClick.RemoveListener(RetryStage);
+        }
+
+        if (selectButton != null)
+        {
+            selectButton.onClick.RemoveListener(BackToSelect);
+        }
     }
 
     private void Update()
@@ -66,28 +77,27 @@ public class ResultManager : MonoBehaviour
 
     public void RefreshResult()
     {
-        // テキストオブジェクト自体が非アクティブなら強制ON
-        ActivateText(titleText);
-        ActivateText(resultText);
-        ActivateText(hpText);
-        ActivateText(scoreText);
-        ActivateText(comboText);
+        
+        if (resultRootObject != null)
+        {
+            resultRootObject.SetActive(true);
+        }
+        
 
         StageFlowManager flow = stageFlowManager != null ? stageFlowManager : StageFlowManager.Instance;
-        Debug.Log($"[ResultManager] RefreshResult実行: flow={(flow != null)}, LastResult={(flow != null && flow.LastResult != null)}");
-
         if (flow == null || flow.LastResult == null)
         {
             if (titleText != null) titleText.text = "RESULT";
-            if (resultText != null) resultText.text = "No result data.";
-            if (hpText != null) hpText.text = "HP: 0%";
-            return;
+            if (resultText != null) resultText.text = "Stage Result";
+            if (hpText != null) hpText.text = "HP: 100%";
         }
-
-        StageResultData result = flow.LastResult;
-        if (titleText != null) titleText.text = result.isClear ? "CLEAR" : "GAME OVER";
-        if (resultText != null) resultText.text = result.stage != null ? result.stage.DisplayMusicTitle : "Stage";
-        if (hpText != null) hpText.text = $"HP: {(int)(result.hpRatio * 100f)}%";
+        else
+        {
+            StageResultData result = flow.LastResult;
+            if (titleText != null) titleText.text = result.isClear ? "CLEAR" : "GAME OVER";
+            if (resultText != null) resultText.text = result.stage != null ? result.stage.DisplayMusicTitle : "Stage";
+            if (hpText != null) hpText.text = $"HP: {(int)(result.hpRatio * 100f)}%";
+        }
 
         if (ScoreManager.Instance != null)
         {
@@ -96,33 +106,27 @@ public class ResultManager : MonoBehaviour
         }
     }
 
-    private void ActivateText(TextMeshProUGUI tmp)
+    public void RetryStage()
     {
-        if (tmp == null) return;
-        tmp.gameObject.SetActive(true);
-        Color c = tmp.color;
-        if (c.a <= 0.01f)
+        if (_isTransitioning) return;
+        _isTransitioning = true;
+
+        StageFlowManager flow = stageFlowManager != null ? stageFlowManager : StageFlowManager.Instance;
+        if (flow != null)
         {
-            c.a = 1f;
-            tmp.color = c;
+            flow.StartSelectedStage();
         }
     }
 
-    private void RetryStage()
+    public void BackToSelect()
     {
         if (_isTransitioning) return;
         _isTransitioning = true;
 
         StageFlowManager flow = stageFlowManager != null ? stageFlowManager : StageFlowManager.Instance;
-        if (flow != null) flow.StartSelectedStage();
-    }
-
-    private void BackToSelect()
-    {
-        if (_isTransitioning) return;
-        _isTransitioning = true;
-
-        StageFlowManager flow = stageFlowManager != null ? stageFlowManager : StageFlowManager.Instance;
-        if (flow != null) flow.ReturnToSelectScene();
+        if (flow != null)
+        {
+            flow.ReturnToSelectScene();
+        }
     }
 }

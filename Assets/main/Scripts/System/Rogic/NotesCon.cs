@@ -245,6 +245,22 @@ public class NotesCon : MonoBehaviour
     {
         if (_isDestroyed) return;
         _isDestroyed = true;
+
+        // ▼ 追加：ダメージノーツ以外なら、自身の見た目をコピーして敵へ弾として飛ばす
+        if (myData.noteType != NoteDate.NotesType.Damage && NoteBulletManager.Instance != null)
+        {
+            SpriteRenderer sr = spriteRenderer != null ? spriteRenderer : headRend;
+            if (sr != null && sr.sprite != null)
+            {
+                NoteBulletManager.Instance.SpawnNoteBullet(
+                    transform.position,
+                    sr.sprite,
+                    originalSpriteColor,
+                    transform.localScale
+                );
+            }
+        }
+
         HideAllRenderers();
         Destroy(this.gameObject);
     }
