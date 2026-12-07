@@ -3,6 +3,7 @@ using UnityEngine;
 public class NotesCon : MonoBehaviour
 {
     private NoteDate.Notes myData;
+    private float baseMoveDuration;
     private float moveDuration;
     private float startTime;
     private Vector3 spawnPos;
@@ -68,6 +69,7 @@ public class NotesCon : MonoBehaviour
     public void Init(NoteDate.Notes data, float duration, Vector3 realTarget)
     {
         myData = data;
+        baseMoveDuration = duration;
         moveDuration = duration;
         isHolding = false;
         _isDestroyed = false;
@@ -122,8 +124,28 @@ public class NotesCon : MonoBehaviour
         }
         else if (myData.Length > 0f)
         {
-            // JSONに Length が入っている場合は初期化時点で長さも反映
             SetEndTime(myData.targetTime + myData.Length);
+        }
+    }
+
+    /// <summary>
+    /// インゲーム中のスライダー操作からノーツ速度倍率をリアルタイム更新する
+    /// </summary>
+    public void SetNoteSpeedMultiplier(float multiplier)
+    {
+        if (!isInitialized || multiplier <= 0.01f || baseMoveDuration <= 0f) return;
+
+        moveDuration = baseMoveDuration / multiplier;
+        startTime = myData.targetTime - moveDuration;
+        rushStopPos = Vector3.Lerp(spawnPos, targetWorldPos, rushStopThreshold);
+
+        float distance = Vector3.Distance(spawnPos, targetWorldPos);
+        notesSpeed = moveDuration > 0f ? distance / moveDuration : 5.0f;
+
+        if (myData.noteType == NoteDate.NotesType.Long_Start && isEndTimeSet)
+        {
+            float longDuration = endTime - myData.targetTime;
+            SetTrailHeight(longDuration * notesSpeed);
         }
     }
 
@@ -241,6 +263,10 @@ public class NotesCon : MonoBehaviour
             if (ScoreManager.Instance != null)
             {
                 ScoreManager.Instance.OnMiss();
+            }
+            if (JudgeImageDisplay.Instance != null)
+            {
+                JudgeImageDisplay.Instance.ShowJudge(JudgeImageDisplay.JudgeType.Miss);
             }
         }
 

@@ -458,25 +458,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
---- !u!1 &1429890582 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 7999552644927240254, guid: ed78f798b9468964c9f85e3a972aebd4, type: 3}
-  m_PrefabInstance: {fileID: 7615574617543597420}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &1429890583
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1429890582}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dd582520537a42449bd1e69741bc24b0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::GameSystem1
-  _defineSO: {fileID: 11400000, guid: c61afc45d5d1dc543a49268dafdea2e6, type: 2}
-  _charaSO: {fileID: 11400000, guid: f34891b6229402b4b96138c3035ca0f8, type: 2}
 --- !u!114 &1450235710 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 4263245307051934036, guid: c08aae274cfa27844853468923748daf, type: 3}
@@ -877,10 +858,7 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 7999552644927240254, guid: ed78f798b9468964c9f85e3a972aebd4, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1429890583}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: ed78f798b9468964c9f85e3a972aebd4, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:

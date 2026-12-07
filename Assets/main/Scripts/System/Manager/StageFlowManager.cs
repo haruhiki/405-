@@ -123,7 +123,7 @@ public class StageFlowManager : MonoBehaviour
         _resultTransitionTriggered = false;
         _transitionTimer = 0f;
 
-        SceneManager.LoadScene(gameSceneName);
+        SceneTransitionManager.TransitionTo(gameSceneName);
     }
 
     /// <summary>
@@ -134,11 +134,25 @@ public class StageFlowManager : MonoBehaviour
         _stageStarted = false;
         _resultTransitionTriggered = false;
         _transitionTimer = 0f;
-        SceneManager.LoadScene(selectSceneName);
+        SceneTransitionManager.TransitionTo(selectSceneName);
     }
 
-    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+  private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
+        // リザルトシーンに遷移した際、非アクティブな ResultManager があっても強制的に有効化して表示更新
+        if (scene.name == resultSceneName)
+        {
+            Time.timeScale = 1f;
+            ResultManager rm = FindFirstObjectByType<ResultManager>(FindObjectsInactive.Include);
+            if (rm != null)
+            {
+                rm.transform.root.gameObject.SetActive(true);
+                rm.gameObject.SetActive(true);
+                rm.RefreshResult();
+            }
+            return;
+        }
+
         if (scene.name != gameSceneName) return;
         if (SelectedStage == null) return;
         if (_stageStarted) return;
@@ -172,7 +186,6 @@ public class StageFlowManager : MonoBehaviour
             AudioManager.Instance.PlayActiveMusic();
         }
 
-        // NotsSpawn にも最新の選曲データを即座に反映させる
         NotsSpawn spawner = FindFirstObjectByType<NotsSpawn>();
         if (spawner != null)
         {
@@ -292,14 +305,15 @@ public class StageFlowManager : MonoBehaviour
 
         if (_transitionTimer > 0f)
         {
-            _transitionTimer -= Time.deltaTime;
+            // Time.timeScale の影響を受けない unscaledDeltaTime を使用
+            _transitionTimer -= Time.unscaledDeltaTime;
             if (_transitionTimer <= 0f)
             {
-                SceneManager.LoadScene(resultSceneName);
+                _transitionTimer = -1f;
+                SceneTransitionManager.TransitionTo(resultSceneName);
             }
         }
-    }
-}
+    }}
 
 [Serializable]
 public class StageResultData

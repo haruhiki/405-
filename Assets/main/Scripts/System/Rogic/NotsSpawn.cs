@@ -5,6 +5,7 @@ using UnityEngine;
 public class NotsSpawn : MonoBehaviour
 {
     public AudioDataSO audioDataSO;
+    [SerializeField] private Define defineSO;
 
     [Header("JSON読み込み設定（デバッグ直接起動用）")]
     [SerializeField] private string fallbackSongFolderName = "";
@@ -35,6 +36,15 @@ public class NotsSpawn : MonoBehaviour
     private List<NoteDate.Notes> runtimeNotes = new List<NoteDate.Notes>();
     private int spawnIndex = 0;
     private NotesCon[] activeNoteCon = new NotesCon[5];
+
+    private float GetEffectivePreSpawnTime()
+    {
+        float mult = (defineSO != null && defineSO.userNoteSpeedMultiplier > 0.01f)
+            ? defineSO.userNoteSpeedMultiplier
+            : PlayerPrefs.GetFloat("NOTE_SPEED_MULT", 1.0f);
+        mult = Mathf.Clamp(mult, 0.25f, 4.0f);
+        return preSpawnTime / mult;
+    }
 
     void Start()
     {
@@ -140,11 +150,12 @@ public class NotsSpawn : MonoBehaviour
         if (!autoSpawnEnabled || runtimeNotes.Count == 0 || AudioManager.Instance == null || !AudioManager.Instance.IsBGMPlaying()) return;
 
         float currentTime = AudioManager.Instance.GetCurrentTime();
+        float effectivePreSpawn = GetEffectivePreSpawnTime();
 
         while (spawnIndex < runtimeNotes.Count)
         {
             float target = runtimeNotes[spawnIndex].targetTime;
-            float spawnAt = target - preSpawnTime;
+            float spawnAt = target - effectivePreSpawn;
 
             if (spawnAt <= currentTime)
             {
@@ -162,11 +173,12 @@ public class NotsSpawn : MonoBehaviour
     {
         if (runtimeNotes.Count == 0) return;
 
+        float effectivePreSpawn = GetEffectivePreSpawnTime();
         spawnIndex = 0;
         while (spawnIndex < runtimeNotes.Count)
         {
             float target = runtimeNotes[spawnIndex].targetTime;
-            float spawnAt = target - preSpawnTime;
+            float spawnAt = target - effectivePreSpawn;
 
             if (spawnAt > time) break;
             spawnIndex++;
@@ -265,6 +277,11 @@ public class NotsSpawn : MonoBehaviour
         if (controller != null)
         {
             controller.Init(noteDate, preSpawnTime, targetPos);
+
+            float mult = (defineSO != null && defineSO.userNoteSpeedMultiplier > 0.01f)
+                ? defineSO.userNoteSpeedMultiplier
+                : PlayerPrefs.GetFloat("NOTE_SPEED_MULT", 1.0f);
+            controller.SetNoteSpeedMultiplier(mult);
 
             if (noteDate.noteType == NoteDate.NotesType.Long_Start)
             {

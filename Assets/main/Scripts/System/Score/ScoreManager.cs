@@ -5,6 +5,7 @@ public class ScoreManager : MonoBehaviour
     public static ScoreManager Instance { get; private set; }
 
     public long TotalScore { get; private set; }
+    public long CurrentScore => TotalScore; // ResultManager互換用
     public int CurrentCombo { get; private set; }
     public int MaxCombo { get; private set; }
 
@@ -43,6 +44,23 @@ public class ScoreManager : MonoBehaviour
         ScoreUIController.Instance?.ShowHitPopup($"+{scoreAdd}", worldPos);
         ScoreUIController.Instance?.UpdateTotalScore(TotalScore);
         ScoreUIController.Instance?.UpdateCombo(CurrentCombo);
+
+        // スコア値から判定種別を判別して判定UI画像を自動表示
+        if (JudgeImageDisplay.Instance != null)
+        {
+            if (scoreAdd >= perfectScore)
+            {
+                JudgeImageDisplay.Instance.ShowJudge(JudgeImageDisplay.JudgeType.Perfect);
+            }
+            else if (scoreAdd >= greatScore)
+            {
+                JudgeImageDisplay.Instance.ShowJudge(JudgeImageDisplay.JudgeType.Great);
+            }
+            else
+            {
+                JudgeImageDisplay.Instance.ShowJudge(JudgeImageDisplay.JudgeType.Bad);
+            }
+        }
     }
 
     public void OnMiss()
@@ -50,6 +68,12 @@ public class ScoreManager : MonoBehaviour
         CurrentCombo = 0;
         ScoreUIController.Instance?.ShowComboBreak();
         ScoreUIController.Instance?.UpdateCombo(CurrentCombo);
+
+        // ミス時も判定UI画像を自動表示
+        if (JudgeImageDisplay.Instance != null)
+        {
+            JudgeImageDisplay.Instance.ShowJudge(JudgeImageDisplay.JudgeType.Miss);
+        }
     }
 
     // Helper to compute score by judgement name

@@ -33,6 +33,10 @@ public class Define : ScriptableObject
     public bool isSlideAnim;
     public bool isEndGame;
 
+    [Header("プレイヤー設定（ノーツスピード倍率）")]
+    [Range(0.25f, 4.0f)]
+    public float userNoteSpeedMultiplier = 1.0f;
+
     [Header("操作検知用")]
     public bool isInputDetected; // 押した瞬間 (Tap)
     public bool isInputHold;     // 押している間 (Hold)
@@ -75,7 +79,7 @@ public class Define : ScriptableObject
     public void CallGameStateEvent(SceneState state) { gameState?.Invoke(state); }
     public void CallTouchEvent() { TouchActionEvect?.Invoke(); }
 
-　　[Header("レーン移動フリック判定用")]
+    [Header("レーン移動フリック判定用")]
     public int previousLaneIndex = 2; // 移動直前のレーン (0?4)
     public int lastMoveDirection = 0; // 移動方向 (-1:上へ移動, +1:下へ移動, 0:なし)
     public float lastMoveTime = -10f; // 最後にレーン移動した時刻
@@ -102,6 +106,7 @@ public class Define : ScriptableObject
         lastMoveDirection = 0;
         lastMoveTime = -10f;
     }
+
     public void Reset()
     {
         laneType = LaneTyoe.Lane3;
@@ -159,6 +164,10 @@ public class Define : ScriptableObject
         {
             case NoteDate.NotesType.Short:
             case NoteDate.NotesType.Both:
+            case NoteDate.NotesType.Flick:
+            case NoteDate.NotesType.Flick_Up:
+            case NoteDate.NotesType.Flick_Down:
+                // フリック時も通常ノーツと同じヒットSEを鳴らす
                 AudioManager.Instance.PlaySE(seCategory, shortHitSE);
                 break;
             case NoteDate.NotesType.Long_Start:
@@ -166,9 +175,6 @@ public class Define : ScriptableObject
                 break;
             case NoteDate.NotesType.Rush:
                 AudioManager.Instance.PlaySE(seCategory, rushHitSE);
-                break;
-            case NoteDate.NotesType.Flick:
-                AudioManager.Instance.PlaySE(seCategory, flickHitSE);
                 break;
             default:
                 AudioManager.Instance.PlaySE(seCategory, shortHitSE);
