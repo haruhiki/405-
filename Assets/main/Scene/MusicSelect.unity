@@ -469,7 +469,74 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8206330d611a88e43af46e7d80a99fcf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MusicSelectUI
---- !u!114 &1737406781 stripped
+  stageList:
+  - {fileID: 11400000, guid: f68b50da8507baf46af8b4c4af0bc3ce, type: 2}
+  - {fileID: 11400000, guid: 8847bd635c9ed0a46873eca06abd870d, type: 2}
+  - {fileID: 11400000, guid: 88937e91a35d5e349b478fe429ab195c, type: 2}
+  - {fileID: 11400000, guid: f68b50da8507baf46af8b4c4af0bc3ce, type: 2}
+  - {fileID: 11400000, guid: f68b50da8507baf46af8b4c4af0bc3ce, type: 2}
+  - {fileID: 11400000, guid: f68b50da8507baf46af8b4c4af0bc3ce, type: 2}
+  - {fileID: 11400000, guid: f68b50da8507baf46af8b4c4af0bc3ce, type: 2}
+  buttonList:
+  - {fileID: 1576862345}
+  - {fileID: 450574976}
+  - {fileID: 1564683103}
+  jacketImage: {fileID: 1842799745}
+  titleText: {fileID: 1672696363}
+--- !u!4 &1450235711
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1450235709}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 166.38959, y: 198.6095, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1450611306
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1450611307}
+  - component: {fileID: 1450611310}
+  - component: {fileID: 1450611309}
+  - component: {fileID: 1450611308}
+  m_Layer: 5
+  m_Name: button_Up
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1450611307
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1450611306}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2067267547}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 49.389, y: 105.22}
+  m_SizeDelta: {x: 36.5839, y: 33.5216}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1450611308
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 3668605901684633973, guid: c0620b93031772c46b22f3c7f677240c, type: 3}
   m_PrefabInstance: {fileID: 3438414190460022650}
