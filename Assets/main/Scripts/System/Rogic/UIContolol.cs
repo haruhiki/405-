@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.InputSystem;
+using TMPro;
 
 public class UIContolol : MonoBehaviour
 {
@@ -9,124 +10,226 @@ public class UIContolol : MonoBehaviour
     [Header("参照")]
     [SerializeField] private GameObject _uiObject;
     [SerializeField] private AudioManager _audioManager;
-    [SerializeField] private Define _defineSO; 
+    [SerializeField] private Define _defineSO;
     [SerializeField] private SceneManage _sceneManage;
     [SerializeField] private StageFlowManager _stageFlowManager;
 
-    /// <summary> /// ノーツスピードスライダーの設定 /// </summary>
     [System.Serializable]
-    public struct SliderSettings 
+    public struct SliderSettings
     {
-        [SerializeField] public float minValue; 
-        [SerializeField] public float maxValue;
-        [SerializeField] public float defaultValue;
+        public float minValue;
+        public float maxValue;
+        public float defaultValue;
     }
-    
-    /// <summary> /// ノーツスピードスライダーの設定 /// </summary>
-    [SerializeField] private SliderSettings _noteSpeedSliderSettings;
+
+    [SerializeField] private SliderSettings _noteSpeedSliderSettings = new SliderSettings
+    {
+        minValue = 0.5f,
+        maxValue = 2.0f,
+        defaultValue = 1.0f
+    };
 
     [Header("UI用ボタン/スライダー")]
-    [SerializeField] private Button _button;         // 楽曲選曲画面に戻るボタン
-    [SerializeField] private Button _button2;        // ゲーム終了するボタン
+    [SerializeField] private Button _retryButton;
+    [SerializeField] private Button _button;
+    [SerializeField] private Button _button2;
     [SerializeField] private Slider _bgmSlider;
     [SerializeField] private Slider _seSlider;
-    [SerializeField] private Slider _noteSpeedSlider; // ノーツスピード倍率調整用スライダー
+    [SerializeField] private Slider _noteSpeedSlider;
 
-    // 現在のスピード倍率を保存する変数
+    [Header("数値表示テキスト（任意）")]
+    [SerializeField] private TextMeshProUGUI _bgmValueText;
+    [SerializeField] private TextMeshProUGUI _seValueText;
+    [SerializeField] private TextMeshProUGUI _speedValueText;
+
     private float _currentNoteSpeedMultiplier = 1.0f;
     public float CurrentNoteSpeedMultiplier => _currentNoteSpeedMultiplier;
+    public GameObject GetUIPanel() => _uiObject;
 
-    void Start()
+    private void Awake()
     {
-        // ボタンにイベントを追加する
+        isUIEnabled = false;
+        if (_uiObject != null) _uiObject.SetActive(false);
+    }
+
+    private void OnEnable()
+    {
+        if (PauseManager.Instance != null)
+        {
+            PauseManager.Instance.OnPaused += HandlePaused;
+            PauseManager.Instance.OnResumed += HandleResumed;
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (PauseManager.Instance != null)
+        {
+            PauseManager.Instance.OnPaused -= HandlePaused;
+            PauseManager.Instance.OnResumed -= HandleResumed;
+        }
+    }
+
+    private void Start()
+    {
+        if (_audioManager == null) _audioManager = AudioManager.Instance;
+        if (_stageFlowManager == null) _stageFlowManager = StageFlowManager.Instance;
+
+        // Start時点でPauseManagerが生成済みの場合に備えて再購読
+        if (PauseManager.Instance != null)
+        {
+            PauseManager.Instance.OnPaused -= HandlePaused;
+            PauseManager.Instance.OnResumed -= HandleResumed;
+            PauseManager.Instance.OnPaused += HandlePaused;
+            PauseManager.Instance.OnResumed += HandleResumed;
+        }
+
+        isUIEnabled = PauseManager.Instance != null && PauseManager.IsPaused;
+        if (_uiObject != null) _uiObject.SetActive(isUIEnabled);
+
+        if (_retryButton != null) _retryButton.onClick.AddListener(RetryStage);
         if (_button != null) _button.onClick.AddListener(ReturnToScene);
         if (_button2 != null) _button2.onClick.AddListener(ExitGame);
 
-        // ノーツスピードスライダーの初期設定
-        SliderDefoSet(); 
+        SliderDefoSet();
 
-        // BGMスライダーの初期設定
-        if(_bgmSlider != null)
+        if (_bgmSlider != null && _audioManager != null)
         {
-           _bgmSlider.value = _audioManager.bgmmasterVolume;
-           _bgmSlider.onValueChanged.AddListener((value) => _audioManager.SetBGMVolume(value));
+            _bgmSlider.minValue = 0f;
+            _bgmSlider.maxValue = 1f;
+            float savedBgm = PlayerPrefs.GetFloat("BGM_VOLUME", _audioManager.GetBGMVolume());
+            _bgmSlider.SetValueWithoutNotify(savedBgm);
+            OnBGMVolumeChanged(savedBgm);
+            _bgmSlider.onValueChanged.AddListener(OnBGMVolumeChanged);
         }
 
-        //SEスライダーの初期設定
-        if(_seSlider != null)
+        if (_seSlider != null && _audioManager != null)
         {
-           _seSlider.value = _audioManager.masterVolume;
-           _seSlider.onValueChanged.AddListener((value) => _audioManager.SetMasterVolume(value));
+            _seSlider.minValue = 0f;
+            _seSlider.maxValue = 1f;
+            float savedSe = PlayerPrefs.GetFloat("SE_VOLUME", _audioManager.GetSEVolume());
+            _seSlider.SetValueWithoutNotify(savedSe);
+            OnSEVolumeChanged(savedSe);
+            _seSlider.onValueChanged.AddListener(OnSEVolumeChanged);
         }
     }
 
     private void OnDestroy()
     {
-        // ボタンのイベントを解除する -> メモリリークを防ぐため
+        if (_retryButton != null) _retryButton.onClick.RemoveListener(RetryStage);
         if (_button != null) _button.onClick.RemoveListener(ReturnToScene);
         if (_button2 != null) _button2.onClick.RemoveListener(ExitGame);
-        
-        // ノーツスピードスライダーのイベントを解除
-        if (_noteSpeedSlider != null)
+        if (_noteSpeedSlider != null) _noteSpeedSlider.onValueChanged.RemoveListener(AdjustNoteSpeed);
+        if (_bgmSlider != null) _bgmSlider.onValueChanged.RemoveListener(OnBGMVolumeChanged);
+        if (_seSlider != null) _seSlider.onValueChanged.RemoveListener(OnSEVolumeChanged);
+    }
+
+    private void HandlePaused()
+    {
+        isUIEnabled = true;
+        if (_uiObject != null)
         {
-            _noteSpeedSlider.onValueChanged.RemoveListener(AdjustNoteSpeed);
+            // 親階層が非アクティブでも確実に表示されるようCanvasまで有効化
+            if (!_uiObject.transform.root.gameObject.activeSelf)
+                _uiObject.transform.root.gameObject.SetActive(true);
+            _uiObject.SetActive(true);
         }
     }
 
-    void Update()
+    private void HandleResumed()
     {
-       // UIの表示・非表示を切り替える処理
+        isUIEnabled = false;
+        if (_uiObject != null) _uiObject.SetActive(false);
+    }
+
+    private void Update()
+    {
+        // PauseManagerが存在しないシーンのみ単独でEsc処理を行う
+        if (PauseManager.Instance != null) return;
+
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
         {
             ToggleUI();
-            if (_audioManager == null) return;
-
-            if (isUIEnabled)
-            {
-                _audioManager.BGMPause();
-                Time.timeScale = 0f;  //ゲームの時間を停止
-            }
-            else
-            {
-                _audioManager.BGMauPause();
-                Time.timeScale = 1f;  //ゲームの時間を再開
-            }
         }
     }
 
-    // UIの表示・非表示を切り替えるメソッド
     public void ToggleUI()
     {
-        if (_uiObject != null)
+        if (_uiObject == null) return;
+
+        isUIEnabled = !_uiObject.activeSelf;
+        _uiObject.SetActive(isUIEnabled);
+
+        if (_audioManager == null) return;
+
+        if (isUIEnabled)
         {
-            isUIEnabled = !isUIEnabled;
-            _uiObject.SetActive(isUIEnabled);
+            _audioManager.BGMPause();
+            Time.timeScale = 0f;
+        }
+        else
+        {
+            _audioManager.BGMauPause();
+            Time.timeScale = 1f;
         }
     }
 
-    // UIの表示状態を取得するメソッド
     public bool IsUIEnabled() => isUIEnabled;
 
-    // AudioManagerから音量を取得するメソッド
-    public float GetBGMVolume()
+    private void OnBGMVolumeChanged(float value)
     {
-        return _audioManager != null ? _audioManager.bgmmasterVolume : 1.0f;
+        if (_audioManager != null) _audioManager.SetBGMVolume(value);
+        PlayerPrefs.SetFloat("BGM_VOLUME", value);
+        if (_bgmValueText != null) _bgmValueText.text = $"{Mathf.RoundToInt(value * 100)}%";
     }
 
-    public float GetMasterVolume()
+    private void OnSEVolumeChanged(float value)
     {
-        return _audioManager != null ? _audioManager.masterVolume : 1.0f;
+        if (_audioManager != null) _audioManager.SetSEVolume(value);
+        PlayerPrefs.SetFloat("SE_VOLUME", value);
+        if (_seValueText != null) _seValueText.text = $"{Mathf.RoundToInt(value * 100)}%";
     }
 
-    // タイトル画面への遷移処理
+    public float GetBGMVolume() => _audioManager != null ? _audioManager.GetBGMVolume() : 1.0f;
+    public float GetMasterVolume() => _audioManager != null ? _audioManager.GetSEVolume() : 1.0f;
+
+    public void RetryStage()
+    {
+        Time.timeScale = 1f;
+        isUIEnabled = false;
+        if (_uiObject != null) _uiObject.SetActive(false);
+
+        if (_defineSO != null)
+        {
+            _defineSO.isEndGame = false;
+            _defineSO.isInGame = true;
+        }
+
+        if (_audioManager != null) _audioManager.BGMStop();
+
+        if (_stageFlowManager != null && _stageFlowManager.SelectedStage != null)
+        {
+            _stageFlowManager.StartSelectedStage();
+        }
+        else
+        {
+            SceneTransitionManager.TransitionTo(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+        }
+    }
+
     public void ReturnToScene()
     {
+        Time.timeScale = 1f;
+        isUIEnabled = false;
+        if (_uiObject != null) _uiObject.SetActive(false);
+
         if (_defineSO != null)
         {
             _defineSO.isEndGame = true;
             _defineSO.isInGame = false;
-            Time.timeScale = 1f; 
         }
+
+        if (_audioManager != null) _audioManager.BGMStop();
 
         if (_stageFlowManager != null)
         {
@@ -134,52 +237,48 @@ public class UIContolol : MonoBehaviour
         }
         else if (_sceneManage != null)
         {
-            _sceneManage.SceneChange(1); // 1はタイトルシーンのインデックス
+            _sceneManage.SceneChange(1);
         }
     }
 
-    // ゲーム終了処理
     public void ExitGame()
     {
-        Application.Quit();        
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
     }
 
-    // ノーツ降下スピード調整
     private void AdjustNoteSpeed(float multiplier)
     {
-        _currentNoteSpeedMultiplier = multiplier;
+        _currentNoteSpeedMultiplier = Mathf.Clamp(multiplier, 0.25f, 4.0f);
+        PlayerPrefs.SetFloat("NOTE_SPEED_MULT", _currentNoteSpeedMultiplier);
 
-        // シーン内のすべてのNoteConオブジェクトを取得
+        if (_defineSO != null) _defineSO.userNoteSpeedMultiplier = _currentNoteSpeedMultiplier;
+        if (_speedValueText != null) _speedValueText.text = $"{_currentNoteSpeedMultiplier:F2}x";
+
         NotesCon[] allNotes = FindObjectsByType<NotesCon>(FindObjectsSortMode.None);
-        
-        // すべてのノーツに倍率を即座に適用（もしあれば）
         foreach (NotesCon note in allNotes)
         {
-            //TODO:
-            // 💡 NoteCon側にこのメソッドを実装して、スピードにかける設計にすると完璧だぜ！
-            // note.SetNoteSpeedMultiplier(multiplier); 
+            if (note != null) note.SetNoteSpeedMultiplier(_currentNoteSpeedMultiplier);
         }
-        
-        Debug.Log($"<color=cyan>[UIControl] ノーツスピード倍率を {multiplier:F2}x に変更</color>");
     }
 
-    // ノーツスピードスライダーの初期設定
     private void SliderDefoSet()
     {
-        // ノーツスピードスライダーのイベント設定
+        float defaultVal = _noteSpeedSliderSettings.defaultValue > 0.01f ? _noteSpeedSliderSettings.defaultValue : 1.0f;
+        float savedMult = PlayerPrefs.GetFloat("NOTE_SPEED_MULT", defaultVal);
+        if (savedMult <= 0.01f) savedMult = defaultVal;
+
         if (_noteSpeedSlider != null)
         {
-            // インスペクターで設定した構造体の値をスライダーに同期
-            _noteSpeedSlider.minValue = _noteSpeedSliderSettings.minValue;
-            _noteSpeedSlider.maxValue = _noteSpeedSliderSettings.maxValue;
-            _noteSpeedSlider.value = _noteSpeedSliderSettings.defaultValue;
-
-            // 初期値を反映
-            _currentNoteSpeedMultiplier = _noteSpeedSliderSettings.defaultValue;
-
-            // リスナー登録
+            _noteSpeedSlider.minValue = _noteSpeedSliderSettings.minValue > 0f ? _noteSpeedSliderSettings.minValue : 0.5f;
+            _noteSpeedSlider.maxValue = _noteSpeedSliderSettings.maxValue > 0f ? _noteSpeedSliderSettings.maxValue : 2.0f;
+            _noteSpeedSlider.SetValueWithoutNotify(savedMult);
             _noteSpeedSlider.onValueChanged.AddListener(AdjustNoteSpeed);
         }
+
+        AdjustNoteSpeed(savedMult);
     }
 }
-

@@ -85,6 +85,7 @@ public class ChretCreateManager : MonoBehaviour
         lastCheckedTime = currentTime;
     }
 
+    /// <summary> /// 譜面の再生・停止を制御するメソッド /// </summary>
     private void HandlePlaybackCon()
     {
         if (Keyboard.current.spaceKey.wasPressedThisFrame)
@@ -101,6 +102,7 @@ public class ChretCreateManager : MonoBehaviour
         }
     }
 
+    /// <summary> /// 時間をスキップするメソッド /// </summary>
     private void HandleTimeCon()
     {
         if (Keyboard.current.rightArrowKey.wasPressedThisFrame)
@@ -122,6 +124,7 @@ public class ChretCreateManager : MonoBehaviour
         }
     }
 
+    /// <summary> /// スピードを制御するメソッド /// </summary>
     private void HandleSpeedControls()
     {
         if (Keyboard.current.upArrowKey.wasPressedThisFrame)
@@ -134,6 +137,7 @@ public class ChretCreateManager : MonoBehaviour
         }
     }
 
+    /// <summary> /// 録音モードでのノーツ生成を処理するメソッド /// </summary>
     private void HandleRecording()
     {
         float currentTime = AudioManager.Instance.GetCurrentTime();
@@ -164,12 +168,12 @@ public class ChretCreateManager : MonoBehaviour
 
         // インスペクターのズレを吸収するため、スクリプト側で左右レーンの完全な中心点を常に動的計算
         Vector3 spawnPos = (notsSpawn.spawnPoints[0].position + notsSpawn.spawnPoints[1].position) * 0.5f;
-        Vector3 targetPos = (notsSpawn.leftTargetCircle.position + notsSpawn.rightTargetCircle.position) * 0.5f;
+        //Vector3 targetPos = (notsSpawn.leftTargetCircle.position + notsSpawn.rightTargetCircle.position) * 0.5f;
 
         if (bothSpawnPoint != null) spawnPos = bothSpawnPoint.position;
-        if (bothTargetCircle != null) targetPos = bothTargetCircle.position;
+        //if (bothTargetCircle != null) targetPos = bothTargetCircle.position;
 
-        SpawnSinglePreview(bothNotePrefab != null ? bothNotePrefab : shortNotePrefab, 0, time, NoteDate.NotesType.Both, spawnPos, targetPos, 0f);
+        //SpawnSinglePreview(bothNotePrefab != null ? bothNotePrefab : shortNotePrefab, 0, time, NoteDate.NotesType.Both, spawnPos, targetPos, 0f);
     }
 
     /// <summary>
@@ -179,7 +183,7 @@ public class ChretCreateManager : MonoBehaviour
     {
         float currentTime = AudioManager.Instance.GetCurrentTime();
         Transform spawnPoint = notsSpawn.spawnPoints[lane];
-        Transform targetCircle = (lane == 0) ? notsSpawn.leftTargetCircle : notsSpawn.rightTargetCircle;
+        //Transform targetCircle = (lane == 0) ? notsSpawn.leftTargetCircle : notsSpawn.rightTargetCircle;
 
         // 1. 押した瞬間：通常のロングノーツを生成（※SetHoldVisualは絶対に呼ばない）
         if (key.wasPressedThisFrame)
@@ -198,7 +202,7 @@ public class ChretCreateManager : MonoBehaviour
                         targetTime = currentTime + notsSpawn.preSpawnTime, 
                         noteType = NoteDate.NotesType.Long_Start 
                     };
-                    notesCon.Init(tempNote, notsSpawn.preSpawnTime, targetCircle.position);
+                    //notesCon.Init(tempNote, notsSpawn.preSpawnTime, targetCircle.position);
                     
                     // 黄色の不具合ラインは絶対に呼ばない
                     // 初期状態の終了時間は、開始時間と同一（長さ0）
@@ -234,7 +238,7 @@ public class ChretCreateManager : MonoBehaviour
                 }
                 
                 RecordSingleNote(lane, holdStartTimes[lane]);
-                SpawnSinglePreview(shortNotePrefab, lane, holdStartTimes[lane], NoteDate.NotesType.Short, spawnPoint.position, targetCircle.position, 0f);
+                //SpawnSinglePreview(shortNotePrefab, lane, holdStartTimes[lane], NoteDate.NotesType.Short, spawnPoint.position, targetCircle.position, 0f);
             }
             else
             {
@@ -251,7 +255,12 @@ public class ChretCreateManager : MonoBehaviour
             }
         }
     }
-
+    
+    /// <summary>
+    /// ラッシュノーツ（連打）：押している間だけ自動で生成する
+    /// </summary>
+    /// <param name="lane"></param>
+    /// <param name="key"></param>
     private void ProcessRushKeyRec(int lane, KeyControl key)
     {
         float currentTime = AudioManager.Instance.GetCurrentTime();
@@ -282,14 +291,24 @@ public class ChretCreateManager : MonoBehaviour
 
         // 左右の完全な中間座標を算出して配置
         Vector3 spawnPos = (notsSpawn.spawnPoints[0].position + notsSpawn.spawnPoints[1].position) * 0.5f;
-        Vector3 targetPos = (notsSpawn.leftTargetCircle.position + notsSpawn.rightTargetCircle.position) * 0.5f;
+        //Vector3 targetPos = (notsSpawn.leftTargetCircle.position + notsSpawn.rightTargetCircle.position) * 0.5f;
 
         if (bothSpawnPoint != null) spawnPos = bothSpawnPoint.position;
-        if (bothTargetCircle != null) targetPos = bothTargetCircle.position;
+        //if (bothTargetCircle != null) targetPos = bothTargetCircle.position;
 
-        SpawnSinglePreview(rushNotePrefab, lane, time, NoteDate.NotesType.Rush, spawnPos, targetPos, 0f);
+        //SpawnSinglePreview(rushNotePrefab, lane, time, NoteDate.NotesType.Rush, spawnPos, targetPos, 0f);
     }
 
+    /// <summary>
+    /// 単一のプレビューノーツを生成するメソッド
+    /// </summary>
+    /// <param name="prefab"></param>
+    /// <param name="lane"></param>
+    /// <param name="recordTime"></param>
+    /// <param name="noteType"></param>
+    /// <param name="spawnPos"></param>
+    /// <param name="targetPos"></param>
+    /// <param name="longDuration"></param>
     private void SpawnSinglePreview(GameObject prefab, int lane, float recordTime, NoteDate.NotesType noteType, Vector3 spawnPos, Vector3 targetPos, float longDuration)
     {
         if (prefab == null) return;
@@ -339,7 +358,7 @@ public class ChretCreateManager : MonoBehaviour
             {
                 // 再生時も強制的に完全な中央座標を計算して流す
                 spawnPos = (notsSpawn.spawnPoints[0].position + notsSpawn.spawnPoints[1].position) * 0.5f;
-                targetPos = (notsSpawn.leftTargetCircle.position + notsSpawn.rightTargetCircle.position) * 0.5f;
+                //targetPos = (notsSpawn.leftTargetCircle.position + notsSpawn.rightTargetCircle.position) * 0.5f;
                 
                 if (bothSpawnPoint != null) spawnPos = bothSpawnPoint.position;
                 if (bothTargetCircle != null) targetPos = bothTargetCircle.position;
@@ -350,7 +369,7 @@ public class ChretCreateManager : MonoBehaviour
             else
             {
                 spawnPos = notsSpawn.spawnPoints[note.lane].position;
-                targetPos = (note.lane == 0) ? notsSpawn.leftTargetCircle.position : notsSpawn.rightTargetCircle.position;
+                //targetPos = (note.lane == 0) ? notsSpawn.leftTargetCircle.position : notsSpawn.rightTargetCircle.position;
                 
                 if (note.type == 2) { prefab = longNotePrefab; noteType = NoteDate.NotesType.Long_Start; }
                 else { prefab = shortNotePrefab; noteType = NoteDate.NotesType.Short; }
@@ -368,10 +387,11 @@ public class ChretCreateManager : MonoBehaviour
                 }
             }
             
-            SpawnSinglePreview(prefab, note.lane, note.time, noteType, spawnPos, targetPos, duration);
+            //SpawnSinglePreview(prefab, note.lane, note.time, noteType, spawnPos, targetPos, duration);
             playbackIndex++;
         }
     }
+
 
     private void ResetPlaybackIndexToTime(float time)
     {

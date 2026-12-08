@@ -93,6 +93,9 @@ public class StageFlowManager : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// 選択されたステージを設定するメソッド
+    /// </summary>
     public void SelectStage(StageDataSO stage)
     {
         SelectedStage = stage;
@@ -104,6 +107,9 @@ public class StageFlowManager : MonoBehaviour
         Debug.Log($"[StageFlow] Stage selected: {stage?.DisplayName ?? "(none)"}");
     }
 
+    /// <summary>
+    /// ゲームシーンに遷移して、選択されたステージを開始するメソッド
+    /// </summary>
     public void StartSelectedStage()
     {
         if (SelectedStage == null)
@@ -117,19 +123,36 @@ public class StageFlowManager : MonoBehaviour
         _resultTransitionTriggered = false;
         _transitionTimer = 0f;
 
-        SceneManager.LoadScene(gameSceneName);
+        SceneTransitionManager.TransitionTo(gameSceneName);
     }
 
+    /// <summary>
+    /// ゲームシーンから選曲シーンに戻るメソッド
+    /// </summary>
     public void ReturnToSelectScene()
     {
         _stageStarted = false;
         _resultTransitionTriggered = false;
         _transitionTimer = 0f;
-        SceneManager.LoadScene(selectSceneName);
+        SceneTransitionManager.TransitionTo(selectSceneName);
     }
 
-    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+  private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
+        // リザルトシーンに遷移した際、非アクティブな ResultManager があっても強制的に有効化して表示更新
+        if (scene.name == resultSceneName)
+        {
+            Time.timeScale = 1f;
+            ResultManager rm = FindFirstObjectByType<ResultManager>(FindObjectsInactive.Include);
+            if (rm != null)
+            {
+                rm.transform.root.gameObject.SetActive(true);
+                rm.gameObject.SetActive(true);
+                rm.RefreshResult();
+            }
+            return;
+        }
+
         if (scene.name != gameSceneName) return;
         if (SelectedStage == null) return;
         if (_stageStarted) return;
@@ -161,6 +184,12 @@ public class StageFlowManager : MonoBehaviour
         {
             AudioManager.Instance.LoadMusicData(SelectedStage.musicData);
             AudioManager.Instance.PlayActiveMusic();
+        }
+
+        NotsSpawn spawner = FindFirstObjectByType<NotsSpawn>();
+        if (spawner != null)
+        {
+            spawner.RefreshChartData();
         }
 
         Debug.Log($"[StageFlow] Stage started: {SelectedStage?.DisplayName}");
@@ -214,7 +243,7 @@ public class StageFlowManager : MonoBehaviour
             return;
         }
 
-        Canvas canvas = FindObjectOfType<Canvas>();
+        Canvas canvas = FindFirstObjectByType<Canvas>();
         if (canvas == null)
         {
             GameObject canvasObject = new GameObject("StageResultCanvas");
@@ -242,7 +271,7 @@ public class StageFlowManager : MonoBehaviour
         _resultOverlayTMP.rectTransform.sizeDelta = new Vector2(1200f, 200f);
         _resultOverlayTMP.alignment = TextAlignmentOptions.Center;
         _resultOverlayTMP.fontSize = resultFontSize;
-        _resultOverlayTMP.enableWordWrapping = false;
+        _resultOverlayTMP.textWrappingMode = TextWrappingModes.NoWrap;
         _resultOverlayTMP.raycastTarget = false;
 
         _resultOverlay.SetActive(false);
@@ -276,14 +305,15 @@ public class StageFlowManager : MonoBehaviour
 
         if (_transitionTimer > 0f)
         {
-            _transitionTimer -= Time.deltaTime;
+            // Time.timeScale の影響を受けない unscaledDeltaTime を使用
+            _transitionTimer -= Time.unscaledDeltaTime;
             if (_transitionTimer <= 0f)
             {
-                SceneManager.LoadScene(resultSceneName);
+                _transitionTimer = -1f;
+                SceneTransitionManager.TransitionTo(resultSceneName);
             }
         }
-    }
-}
+    }}
 
 [Serializable]
 public class StageResultData
@@ -301,4 +331,3 @@ public class StageResultData
         hpRatio = hpPercent;
     }
 }
-

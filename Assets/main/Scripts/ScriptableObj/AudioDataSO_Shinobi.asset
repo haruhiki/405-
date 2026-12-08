@@ -19,3 +19,5 @@ MonoBehaviour:
   csvChartFile: {fileID: 4900000, guid: ec13037ef7d7ebf48bb96f33754058b8, type: 3}
   notesobjSO: {fileID: 11400000, guid: 045eca0a65c66734c822d6730dfb97cb, type: 2}
   offsetSeconds: 0
+  jsonFile: {fileID: 4900000, guid: 23359850e9871724ebc82986052c61fc, type: 3}
+  JsonPath: Assets/Songs/Shinobi/chart_Shinobi.json

@@ -19,3 +19,5 @@ MonoBehaviour:
   csvChartFile: {fileID: 0}
   notesobjSO: {fileID: 11400000, guid: 045eca0a65c66734c822d6730dfb97cb, type: 2}
   offsetSeconds: 0
+  jsonFile: {fileID: 4900000, guid: 0db872e0cbcb29e41a7aece1cf4838d2, type: 3}
+  JsonPath: Assets/Songs/ShiningSter/chart_Shinngver2.json

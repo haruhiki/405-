@@ -44,9 +44,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3859ae566a1bc7044906a3b121ac2b62, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ResultManager
+  resultRootObject: {fileID: 0}
   titleText: {fileID: 0}
   resultText: {fileID: 0}
   hpText: {fileID: 0}
+  scoreText: {fileID: 0}
+  comboText: {fileID: 0}
   retryButton: {fileID: 0}
   selectButton: {fileID: 0}
   stageFlowManager: {fileID: 0}

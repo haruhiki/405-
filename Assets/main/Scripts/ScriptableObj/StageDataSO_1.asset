@@ -13,7 +13,11 @@ MonoBehaviour:
   m_Name: StageDataSO_1
   m_EditorClassIdentifier: Assembly-CSharp::StageDataSO
   stageName: Stage_1
-  description: Stage description
+  description: "\u30D5\u30EA\u30FCBGM\u3002\u3068\u3066\u3082\u3044\u3044"
+  jacketSprite: {fileID: 0}
+  artistName: "\u9B54\u738B\u9B42"
+  difficultyLevel: 1
+  bpm: 120
   musicData: {fileID: 11400000, guid: 63b3b42395c8225459ec161c1e65e4f5, type: 2}
   backgroundSprite: {fileID: 0}
   backgroundColor: {r: 1, g: 1, b: 1, a: 1}
